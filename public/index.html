@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mini Compiler Lexer</title>
+  <meta
+    name="description"
+    content="Interactive lexical analyzer playground for Python, C, C++, and Java with character buffer inspection, token stream filtering, and category statistics."
+  />
+  <meta property="og:title" content="Mini Compiler Lexer" />
+  <meta
+    property="og:description"
+    content="Interactive lexical analyzer playground for Python, C, C++, and Java with character buffer inspection, token stream filtering, and category statistics."
+  />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -16,49 +25,91 @@
       --bg-canvas: #0b0f14;
       --bg-surface: #111820;
       --bg-subtle: #18212b;
-      --border-hairline: #25313d;
-      --border-strong: #354454;
+      --bg-inset: #0a0e13;
+      --border-hairline: #232f3c;
+      --border-strong: #324252;
       --text-primary: #e6edf3;
-      --text-secondary: #a6b3c2;
-      --text-muted: #758494;
+      --text-secondary: #a8b6c5;
+      --text-muted: #8494a6;
       --accent: #58d6bd;
-      --accent-hover: #7ce5d0;
-      --accent-soft: #18352f;
-      --error-bg: #311d21;
-      --error-border: #67333c;
-      --error-text: #ff9d9d;
+      --accent-hover: #76e3cd;
+      --accent-ink: #07221d;
+      --accent-soft: rgba(88, 214, 189, 0.14);
+      --accent-border: rgba(88, 214, 189, 0.42);
+      --error-bg: #2a171b;
+      --error-border: #6b323c;
+      --error-text: #ffadad;
+
+      /* Syntax category tones (restrained, harmonious on dark slate) */
+      --cat-keyword: #58d6bd;
+      --cat-identifier: #8ab4f8;
+      --cat-literal: #e5b869;
+      --cat-operator: #c4a0f5;
+      --cat-delimiter: #8f9fb1;
+      --cat-comment: #6e7f91;
+      --cat-preprocessor: #f28b82;
+
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
+      min-height: 100vh;
       font-family: var(--font-sans);
-      background: var(--bg-canvas);
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(
+        ellipse 80% 50% at 50% -18%,
+        rgba(88, 214, 189, 0.08),
+        transparent 60%
+      );
       color: var(--text-primary);
       line-height: 1.5;
+      letter-spacing: 0.005em;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Top Bar Contract: Brand — Language Selector — Primary Action */
+    ::selection {
+      color: #e8fff9;
+      background: rgba(88, 214, 189, 0.28);
+    }
+
+    button,
+    textarea {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Top Bar Contract: Brand — Language Segmented Control — Primary Action */
     .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 32px;
       padding: 14px 32px;
-      background: var(--bg-surface);
+      background: rgba(13, 18, 24, 0.9);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-hairline);
     }
 
     .brand {
       font-size: 18px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
       color: var(--text-primary);
       white-space: nowrap;
       flex-shrink: 0;
@@ -70,24 +121,23 @@
       align-items: center;
       gap: 4px;
       padding: 4px;
-      background: var(--bg-subtle);
-      border-radius: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
     }
 
     .lang-tab {
       border: none;
       background: transparent;
       color: var(--text-secondary);
-      font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-        color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
     }
 
     .lang-tab:hover {
@@ -95,18 +145,9 @@
     }
 
     .lang-tab[aria-selected="true"] {
-      background: var(--bg-surface);
+      background: #18292b;
       color: var(--accent);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-    }
-
-    .lang-tab:focus-visible,
-    .btn-primary:focus-visible,
-    .btn-secondary:focus-visible,
-    .filter-tab:focus-visible,
-    textarea:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
+      box-shadow: inset 0 0 0 1px rgba(88, 214, 189, 0.22);
     }
 
     .topbar-actions {
@@ -117,58 +158,83 @@
     }
 
     .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       border: none;
       background: var(--accent);
-      color: #ffffff;
-      font-family: var(--font-sans);
+      color: var(--accent-ink);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       padding: 9px 18px;
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-        transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background-color 150ms var(--ease-out),
+        transform 120ms var(--ease-out),
+        opacity 150ms var(--ease-out);
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
     }
 
-    .btn-primary:active {
+    .btn-primary:active:not(:disabled) {
       transform: translateY(1px);
     }
 
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
     .btn-secondary {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
       color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 7px 14px;
-      border-radius: 8px;
+      padding: 6px 12px;
+      border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: border-color 150ms, color 150ms, background-color 150ms;
+      transition: border-color 150ms var(--ease-out),
+        color 150ms var(--ease-out),
+        background-color 150ms var(--ease-out);
     }
 
-    .btn-secondary:hover {
-      border-color: var(--text-muted);
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
       color: var(--text-primary);
-      background: var(--bg-subtle);
+      background: #1f2a37;
     }
 
-    /* Main Two-Zone Workspace */
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary.is-confirmed {
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Main Workspace Grid */
     .workspace {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 24px 32px 48px;
       display: grid;
-      grid-template-columns: minmax(360px, 1fr) minmax(440px, 1.25fr);
-      gap: 24px;
+      grid-template-columns: minmax(360px, 0.95fr) minmax(460px, 1.3fr);
+      gap: 20px;
       align-items: start;
     }
 
@@ -177,62 +243,313 @@
       border: 1px solid var(--border-hairline);
       border-radius: 12px;
       padding: 20px;
+      min-width: 0;
     }
 
     .panel-header {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 16px;
       margin-bottom: 14px;
+    }
+
+    .panel-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
     }
 
     .panel-title {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
+      letter-spacing: -0.02em;
       color: var(--text-primary);
+      text-wrap: balance;
+    }
+
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .meta-line {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
+    /* Editor Section */
     .editor-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .hint-text {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-muted);
     }
 
-    textarea#code {
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+    }
+
+    /* Search / Find Bar */
+    .find-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 6px 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+    }
+
+    .find-bar:focus-within {
+      border-color: var(--border-strong);
+    }
+
+    .find-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .find-icon {
+      flex-shrink: 0;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    input#find-input {
       width: 100%;
-      min-height: 320px;
-      padding: 14px;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 4px 2px;
+      outline: none;
+    }
+
+    input#find-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .find-count {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      white-space: nowrap;
+      padding-right: 4px;
+    }
+
+    .find-count.is-empty {
+      color: var(--error-text);
+    }
+
+    .find-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .find-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 28px;
+      padding: 0 7px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-out),
+        color 140ms var(--ease-out),
+        border-color 140ms var(--ease-out);
+    }
+
+    .find-btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .find-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .find-btn[aria-pressed="true"] {
+      background: #18322e;
+      color: var(--accent);
+      border-color: rgba(88, 214, 189, 0.3);
+    }
+
+    .editor-frame {
+      display: flex;
+      align-items: stretch;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+    }
+
+    .editor-frame:focus-within {
+      border-color: rgba(88, 214, 189, 0.72);
+      box-shadow: 0 0 0 3px rgba(88, 214, 189, 0.1);
+    }
+
+    .line-gutter {
+      flex: 0 0 auto;
+      min-width: 44px;
+      max-height: 440px;
+      padding: 14px 10px 14px 12px;
+      background: #0d131a;
+      border-right: 1px solid var(--border-hairline);
       font-family: var(--font-mono);
       font-size: 13.5px;
       line-height: 1.6;
-      color: var(--text-primary);
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      resize: vertical;
+      color: var(--text-muted);
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .line-num {
+      display: block;
+      height: 21.6px;
+    }
+
+    .line-num.is-error-line {
+      color: var(--error-text);
+      font-weight: 600;
+    }
+
+    .editor-stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .code-highlight,
+    textarea#code {
+      margin: 0;
+      padding: 14px;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.6;
+      letter-spacing: 0;
+      word-spacing: normal;
+      font-variant-ligatures: none;
+      white-space: pre;
       tab-size: 4;
+      box-sizing: border-box;
+    }
+
+    .code-highlight {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      background: transparent;
+      color: var(--text-primary);
+    }
+
+    .code-highlight code {
+      display: inline-block;
+      min-width: 100%;
+      font: inherit;
+      letter-spacing: inherit;
+      word-spacing: inherit;
+      white-space: inherit;
+    }
+
+    .hl-token.is-selected {
+      background: rgba(88, 214, 189, 0.2);
+      border-radius: 3px;
+      box-shadow: 0 0 0 1px rgba(88, 214, 189, 0.4);
+    }
+
+    .find-match {
+      background: rgba(229, 184, 105, 0.24);
+      border-radius: 2px;
+      box-shadow: inset 0 0 0 1px rgba(229, 184, 105, 0.35);
+    }
+
+    .find-match-current {
+      background: rgba(245, 158, 11, 0.46);
+      color: #fff8eb;
+      border-radius: 2px;
+      box-shadow: inset 0 0 0 1px #fbbf24;
+    }
+
+    textarea#code {
+      position: relative;
+      z-index: 2;
+      display: block;
+      width: 100%;
+      min-height: 360px;
+      max-height: 440px;
+      background: transparent;
+      color: transparent;
+      caret-color: var(--accent);
+      overflow: auto;
+      resize: vertical;
+      outline: none;
+      -webkit-text-fill-color: transparent;
+    }
+
+    textarea#code::selection {
+      background: rgba(88, 214, 189, 0.28);
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    textarea#code::placeholder {
+      color: var(--text-muted);
+      -webkit-text-fill-color: var(--text-muted);
     }
 
     .error-banner {
       display: none;
       margin-top: 14px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       background: var(--error-bg);
       border: 1px solid var(--error-border);
       border-radius: 8px;
@@ -241,56 +558,136 @@
     }
 
     .error-banner.visible {
-      display: block;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .error-label {
       font-weight: 600;
-      margin-right: 6px;
+      white-space: nowrap;
     }
 
-    /* Output Stack */
+    .spec-note {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Right Output Stack */
     .output-stack {
       display: flex;
       flex-direction: column;
       gap: 20px;
+      min-width: 0;
     }
 
-    /* Stage 1: Input Buffer */
+    .panel.is-loading .buffer-grid,
+    .panel.is-loading .table-wrap {
+      opacity: 0.55;
+      transition: opacity 150ms var(--ease-out);
+    }
+
+    /* Input Buffer */
+    .selection-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .selection-bar.visible {
+      display: flex;
+    }
+
+    .selection-summary {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .text-link-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 2px 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .text-link-btn:hover {
+      color: var(--text-primary);
+    }
+
     .buffer-grid {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      max-height: 190px;
+      max-height: 204px;
       overflow-y: auto;
       padding: 12px;
-      background: var(--bg-canvas);
+      background: var(--bg-inset);
       border: 1px solid var(--border-hairline);
       border-radius: 8px;
       font-family: var(--font-mono);
+      transition: opacity 150ms var(--ease-out);
     }
 
     .buf-cell {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      min-width: 26px;
-      padding: 3px 5px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: 4px;
-      transition: border-color 120ms, background-color 120ms;
+      min-width: 28px;
+      padding: 4px 5px;
+      background: #131b23;
+      border: 1px solid #222e3a;
+      border-radius: 5px;
+      cursor: default;
+      transition: border-color 140ms var(--ease-out),
+        background-color 140ms var(--ease-out),
+        transform 140ms var(--ease-out);
+    }
+
+    .buf-cell.is-clickable {
+      cursor: pointer;
+    }
+
+    .buf-cell.is-clickable:hover {
+      border-color: var(--border-strong);
+      background: #1a2430;
     }
 
     .buf-cell.is-whitespace {
       color: var(--text-muted);
-      background: var(--bg-subtle);
+      background: #0f161d;
     }
 
     .buf-cell.is-highlighted {
       background: var(--accent-soft);
       border-color: var(--accent);
-      color: var(--text-primary);
+      color: #e6fff9;
+      box-shadow: 0 0 0 1px rgba(88, 214, 189, 0.2);
+    }
+
+    .buf-cell.is-highlighted .buf-idx {
+      color: var(--accent);
     }
 
     .buf-char {
@@ -303,14 +700,70 @@
       font-size: 10px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
-      line-height: 1.1;
+      line-height: 1.15;
     }
 
-    /* Stage 2: Token Stream */
+    /* Token Statistics Strip (Clean unboxed summary + proportional bar) */
+    .stats-section {
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .stats-bar {
+      display: flex;
+      height: 4px;
+      width: 100%;
+      border-radius: 2px;
+      overflow: hidden;
+      background: var(--bg-inset);
+      margin-bottom: 10px;
+      gap: 2px;
+    }
+
+    .stats-bar-seg {
+      height: 100%;
+      min-width: 3px;
+      transition: opacity 150ms var(--ease-out);
+    }
+
+    .stats-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stat-sep {
+      color: var(--border-strong);
+      user-select: none;
+    }
+
+    /* Filter Segmented Tabs */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 6px;
       margin-bottom: 12px;
     }
 
@@ -318,31 +771,38 @@
       border: 1px solid transparent;
       background: var(--bg-subtle);
       color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 5px 10px;
-      border-radius: 6px;
+      padding: 6px 11px;
+      border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
-      transition: background-color 140ms, color 140ms;
+      transition: background-color 140ms var(--ease-out),
+        color 140ms var(--ease-out),
+        border-color 140ms var(--ease-out);
     }
 
     .filter-tab:hover {
       color: var(--text-primary);
+      background: #1f2a36;
     }
 
     .filter-tab[aria-pressed="true"] {
-      background: var(--accent);
-      color: #ffffff;
+      background: #18322e;
+      color: var(--accent);
+      border-color: rgba(88, 214, 189, 0.3);
     }
 
+    /* Token Table */
     .table-wrap {
-      max-height: 380px;
-      overflow-y: auto;
+      max-height: 390px;
+      overflow: auto;
+      background: var(--bg-inset);
       border: 1px solid var(--border-hairline);
       border-radius: 8px;
+      transition: opacity 150ms var(--ease-out);
     }
 
     table {
@@ -354,17 +814,23 @@
     thead th {
       position: sticky;
       top: 0;
-      background: var(--bg-subtle);
+      z-index: 2;
+      background: #151e27;
       color: var(--text-secondary);
       font-weight: 600;
       text-align: left;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border-hairline);
       font-size: 12px;
+      white-space: nowrap;
+    }
+
+    thead th.num-col {
+      text-align: right;
     }
 
     tbody td {
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-bottom: 1px solid var(--border-hairline);
       vertical-align: middle;
     }
@@ -373,21 +839,31 @@
       border-bottom: none;
     }
 
-    tbody tr {
+    tbody tr.token-row {
       cursor: pointer;
-      transition: background-color 120ms;
+      transition: background-color 120ms var(--ease-out);
     }
 
-    tbody tr:hover,
-    tbody tr.selected {
+    tbody tr.token-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    tbody tr.token-row.selected {
       background: var(--accent-soft);
+    }
+
+    tbody tr.token-row:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
     }
 
     .num-col {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      color: var(--text-secondary);
-      width: 68px;
+      color: var(--text-muted);
+      text-align: right;
+      width: 58px;
+      white-space: nowrap;
     }
 
     .type-cell {
@@ -395,239 +871,176 @@
       font-weight: 600;
       font-size: 12.5px;
       color: var(--text-primary);
+      white-space: nowrap;
     }
 
-    .cat-text {
-      font-size: 12px;
-      color: var(--text-muted);
+    .cat-cell {
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
     }
+
+    .cat-keyword { color: var(--cat-keyword); }
+    .cat-identifier { color: var(--cat-identifier); }
+    .cat-literal { color: var(--cat-literal); }
+    .cat-operator { color: var(--cat-operator); }
+    .cat-delimiter { color: var(--cat-delimiter); }
+    .cat-comment { color: var(--cat-comment); }
+    .cat-preprocessor { color: var(--cat-preprocessor); }
 
     .val-cell {
       font-family: var(--font-mono);
       font-size: 13px;
       color: var(--text-primary);
+      max-width: 240px;
       word-break: break-word;
     }
 
+    .val-preview {
+      display: inline-block;
+      color: #dce6ef;
+    }
+
+    /* Empty & Skeleton Loading States */
     .empty-state {
+      width: 100%;
       padding: 28px 16px;
       text-align: center;
       color: var(--text-muted);
       font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
     }
 
-    .spec-note {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border-hairline);
-      font-size: 12.5px;
-      color: var(--text-secondary);
+    .skeleton-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
     }
 
-    @media (max-width: 960px) {
+    .skeleton-line {
+      height: 16px;
+      border-radius: 4px;
+      background: linear-gradient(
+        90deg,
+        rgba(35, 47, 60, 0.45) 25%,
+        rgba(50, 66, 82, 0.55) 50%,
+        rgba(35, 47, 60, 0.45) 75%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 20px 20px 40px;
+      }
+
+      .code-highlight,
+      textarea#code,
+      .line-gutter {
+        max-height: 360px;
+      }
+
+      textarea#code {
+        min-height: 260px;
+      }
+    }
+
+    @media (max-width: 680px) {
       .topbar {
+        position: static;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 12px 16px;
         padding: 12px 16px;
       }
 
-      .workspace {
-        grid-template-columns: 1fr;
-        padding: 16px;
-      }
-    }
-    body {
-      background-image: radial-gradient(ellipse at 50% -24%, rgba(88, 214, 189, 0.09), transparent 48%);
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: rgba(13, 18, 24, 0.92);
-      backdrop-filter: blur(14px);
-      border-bottom-color: rgba(53, 68, 84, 0.65);
-    }
-
-    .brand {
-      letter-spacing: -0.04em;
-    }
-
-    .lang-tabs {
-      background: #0b1016;
-      border: 1px solid var(--border-hairline);
-      border-radius: 10px;
-    }
-
-    .lang-tab[aria-selected="true"] {
-      background: #1b292e;
-      color: var(--accent);
-      box-shadow: inset 0 0 0 1px rgba(88, 214, 189, 0.16);
-    }
-
-    .btn-primary {
-      color: #08231f;
-      font-weight: 700;
-      box-shadow: 0 5px 18px rgba(88, 214, 189, 0.14);
-    }
-
-    .btn-primary:hover {
-      color: #08231f;
-    }
-
-    .workspace {
-      padding-top: 30px;
-      gap: 20px;
-    }
-
-    .panel {
-      background: linear-gradient(145deg, rgba(18, 26, 34, 0.98), rgba(15, 22, 29, 0.98));
-      border-color: rgba(53, 68, 84, 0.72);
-      border-radius: 14px;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.14);
-    }
-
-    .panel-title {
-      letter-spacing: -0.025em;
-    }
-
-    textarea#code {
-      background: #0b1016;
-      border-color: #293744;
-      color: #dce8ee;
-      caret-color: var(--accent);
-      outline: none;
-      transition: border-color 150ms, box-shadow 150ms;
-    }
-
-    textarea#code:focus-visible {
-      border-color: rgba(88, 214, 189, 0.72);
-      box-shadow: 0 0 0 3px rgba(88, 214, 189, 0.1);
-    }
-
-    .btn-secondary {
-      border-color: var(--border-hairline);
-      background: #151e27;
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--border-strong);
-      background: #1b2731;
-    }
-
-    .buffer-grid,
-    .table-wrap {
-      background: #0c1218;
-      border-color: var(--border-hairline);
-    }
-
-    .buf-cell {
-      background: #141c24;
-      border-color: #26323e;
-    }
-
-    .buf-cell.is-whitespace {
-      background: #10171e;
-    }
-
-    .buf-cell.is-highlighted {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #dffaf3;
-    }
-
-    .filter-tab {
-      background: #18212a;
-      color: var(--text-secondary);
-    }
-
-    .filter-tab[aria-pressed="true"] {
-      background: #1b3934;
-      color: #8de8d5;
-      border-color: rgba(88, 214, 189, 0.24);
-    }
-
-    thead th {
-      background: #151e27;
-    }
-
-    tbody tr:hover,
-    tbody tr.selected {
-      background: rgba(88, 214, 189, 0.08);
-    }
-
-    .type-cell {
-      color: #a5e9db;
-    }
-
-    .val-cell {
-      color: #d5dee7;
-    }
-
-    ::selection {
-      color: #e8fff9;
-      background: rgba(88, 214, 189, 0.28);
-    }
-
-    @media (max-width: 600px) {
-      .topbar {
-        gap: 10px;
-      }
-
       .brand {
-        width: 100%;
+        font-size: 17px;
       }
 
       .lang-tabs {
-        max-width: 100%;
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
         overflow-x: auto;
       }
 
       .lang-tab {
-        padding-inline: 10px;
+        flex: 1;
+        min-height: 40px;
+        text-align: center;
+        padding: 8px 10px;
       }
 
-      .topbar-actions {
-        margin-left: auto;
+      .btn-primary {
+        min-height: 40px;
+      }
+
+      .btn-secondary,
+      .filter-tab {
+        min-height: 38px;
       }
 
       .workspace {
-        width: 100%;
-        min-width: 0;
-        grid-template-columns: minmax(0, 1fr);
-        padding: 14px 12px 28px;
-      }
-
-      .workspace > *,
-      .output-stack,
-      .panel {
-        min-width: 0;
+        padding: 14px 12px 32px;
+        gap: 16px;
       }
 
       .panel {
-        padding: 15px;
-      }
-
-      .panel-header,
-      .editor-toolbar {
-        align-items: flex-start;
+        padding: 16px;
       }
 
       .panel-header {
         flex-wrap: wrap;
-        gap: 4px 12px;
-      }
-
-      .meta-line {
-        white-space: normal;
+        gap: 8px 12px;
       }
 
       .editor-toolbar {
         flex-direction: column;
+        align-items: stretch;
       }
 
-      .table-wrap {
-        overflow-x: auto;
+      .editor-toolbar .panel-actions {
+        justify-content: flex-end;
+      }
+
+      .find-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .find-input-wrap {
+        min-width: 160px;
+      }
+
+      .find-btn {
+        min-width: 36px;
+        height: 34px;
+      }
+
+      .val-cell {
+        max-width: 160px;
       }
     }
   </style>
@@ -649,19 +1062,101 @@
   </header>
 
   <main class="workspace">
-    <!-- Left Zone: Source Input -->
+    <!-- Left Zone: Code Editor -->
     <section class="panel" aria-labelledby="source-heading">
       <div class="panel-header">
-        <h1 id="source-heading" class="panel-title">01. Source Code Input</h1>
+        <div class="panel-title-group">
+          <h1 id="source-heading" class="panel-title">01. Source Code</h1>
+        </div>
         <span id="source-meta" class="meta-line">0 lines · 0 chars</span>
       </div>
 
       <div class="editor-toolbar">
-        <span class="hint-text">Select a language or edit code, then run lexical analysis (Ctrl+Enter).</span>
-        <button type="button" id="sample-btn" class="btn-secondary">Reset Sample</button>
+        <span class="hint-text">Run analysis with <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> · Find with <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">F</kbd></span>
+        <div class="panel-actions">
+          <button type="button" id="clear-btn" class="btn-secondary">Clear</button>
+          <button type="button" id="sample-btn" class="btn-secondary">Reset Sample</button>
+        </div>
       </div>
 
-      <textarea id="code" spellcheck="false" aria-label="Source code editor"></textarea>
+      <div class="find-bar" role="search" aria-label="Find in source code">
+        <div class="find-input-wrap">
+          <svg class="find-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="find-input"
+            placeholder="Find in code..."
+            aria-label="Find text in source code"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span id="find-count" class="find-count" aria-live="polite"></span>
+        </div>
+        <div class="find-controls">
+          <button
+            type="button"
+            id="find-case-btn"
+            class="find-btn"
+            aria-pressed="false"
+            title="Match Case (Case Sensitive)"
+          >Aa</button>
+          <button
+            type="button"
+            id="find-prev-btn"
+            class="find-btn"
+            aria-label="Previous match"
+            title="Previous match (Shift+Enter)"
+            disabled
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="find-next-btn"
+            class="find-btn"
+            aria-label="Next match"
+            title="Next match (Enter)"
+            disabled
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="find-clear-btn"
+            class="find-btn"
+            aria-label="Clear search"
+            title="Clear search (Escape)"
+            disabled
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-frame">
+        <div id="line-gutter" class="line-gutter" aria-hidden="true"></div>
+        <div class="editor-stage">
+          <pre id="code-highlight" class="code-highlight" aria-hidden="true"><code id="code-highlight-content"></code></pre>
+          <textarea
+            id="code"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="Source code editor"
+            placeholder="Paste or type source code here..."
+          ></textarea>
+        </div>
+      </div>
 
       <div id="error-banner" class="error-banner" role="alert">
         <span class="error-label">Lexical Error:</span>
@@ -671,20 +1166,39 @@
       <div id="lang-notes" class="spec-note"></div>
     </section>
 
-    <!-- Right Zone: Buffer & Tokens -->
+    <!-- Right Zone: Buffer & Token Stream -->
     <div class="output-stack">
-      <section class="panel" aria-labelledby="buffer-heading">
+      <section id="buffer-panel" class="panel" aria-labelledby="buffer-heading">
         <div class="panel-header">
-          <h2 id="buffer-heading" class="panel-title">02. Input Buffer (Character Stream)</h2>
+          <div class="panel-title-group">
+            <h2 id="buffer-heading" class="panel-title">02. Input Buffer</h2>
+          </div>
           <span id="buffer-meta" class="meta-line">0 characters</span>
         </div>
+
+        <div id="selection-bar" class="selection-bar">
+          <span id="selection-summary" class="selection-summary"></span>
+          <button type="button" id="clear-selection-btn" class="text-link-btn">Clear selection</button>
+        </div>
+
         <div id="buffer" class="buffer-grid" aria-live="polite"></div>
       </section>
 
-      <section class="panel" aria-labelledby="tokens-heading">
+      <section id="tokens-panel" class="panel" aria-labelledby="tokens-heading">
         <div class="panel-header">
-          <h2 id="tokens-heading" class="panel-title">03. Token Stream</h2>
-          <span id="token-meta" class="meta-line">0 tokens</span>
+          <div class="panel-title-group">
+            <h2 id="tokens-heading" class="panel-title">03. Token Stream</h2>
+            <span id="token-meta" class="meta-line">0 tokens</span>
+          </div>
+          <div class="panel-actions">
+            <button type="button" id="copy-btn" class="btn-secondary" disabled>Copy JSON</button>
+            <button type="button" id="export-btn" class="btn-secondary" disabled>Export</button>
+          </div>
+        </div>
+
+        <div id="stats-section" class="stats-section" hidden>
+          <div id="stats-bar" class="stats-bar" aria-hidden="true"></div>
+          <div id="stats-list" class="stats-list"></div>
         </div>
 
         <div id="filter-bar" class="filter-bar" role="group" aria-label="Filter tokens by category"></div>
@@ -709,308 +1223,1056 @@
   </main>
 
   <script>
-    const SAMPLES = {
-      python: {
-        code: `# Python factorial example
+    (() => {
+      "use strict";
+
+      const SAMPLES = {
+        python: {
+          code: `# Python factorial example
 def factorial(n):
     if n <= 1:
         return 1
     return n * factorial(n - 1)`,
-        note: "Python rules: # line comments, triple-quoted and quoted strings, // floor division operator, and Python 3 keywords."
-      },
-      c: {
-        code: `#include <stdio.h>
+          note: "Python rules: # line comments, triple-quoted and quoted strings, // floor division operator, and Python 3 keywords."
+        },
+        c: {
+          code: `#include <stdio.h>
 
 /* Compute sum of two numbers */
 int add(int x, int y) {
     return x + y;
 }`,
-        note: "C rules: # preprocessor directives, // and /* */ comments, character literals, pointers (->), and C keywords."
-      },
-      cpp: {
-        code: `#include <iostream>
+          note: "C rules: # preprocessor directives, // and /* */ comments, character literals, pointers (->), and C keywords."
+        },
+        cpp: {
+          code: `#include <iostream>
 
 class Counter {
 public:
     int value = 0;
     void inc() { value++; }
 };`,
-        note: "C++ rules: # preprocessor directives, :: scope resolution, stream operators (<< >>), and C++ OOP keywords."
-      },
-      java: {
-        code: `public class Greeter {
+          note: "C++ rules: # preprocessor directives, :: scope resolution, stream operators (<< >>), and C++ OOP keywords."
+        },
+        java: {
+          code: `public class Greeter {
     // Entry point
     public static void main(String[] args) {
         String msg = "Hello, Lexer!";
         System.out.println(msg);
     }
 }`,
-        note: "Java rules: @annotations, // and /* */ comments, >>> unsigned shift, and Java modifiers and keywords."
-      }
-    };
-
-    const CATEGORY_LABELS = {
-      all: "All",
-      keyword: "Keywords",
-      identifier: "Identifiers",
-      literal: "Literals",
-      operator: "Operators",
-      delimiter: "Delimiters",
-      comment: "Comments",
-      preprocessor: "Directives"
-    };
-
-    let currentLang = "python";
-    let lastData = { buffer: [], tokens: [] };
-    let activeCategory = "all";
-    let selectedTokenIndex = null;
-
-    const codeEl = document.getElementById("code");
-    const langTabs = document.querySelectorAll(".lang-tab");
-    const runBtn = document.getElementById("run-btn");
-    const sampleBtn = document.getElementById("sample-btn");
-    const sourceMeta = document.getElementById("source-meta");
-    const bufferMeta = document.getElementById("buffer-meta");
-    const tokenMeta = document.getElementById("token-meta");
-    const bufferEl = document.getElementById("buffer");
-    const filterBarEl = document.getElementById("filter-bar");
-    const tokenBodyEl = document.getElementById("token-body");
-    const errorBanner = document.getElementById("error-banner");
-    const errorMessage = document.getElementById("error-message");
-    const langNotesEl = document.getElementById("lang-notes");
-
-    function updateSourceMeta() {
-      const text = codeEl.value;
-      const lines = text.length === 0 ? 0 : text.split("\n").length;
-      sourceMeta.textContent = `${lines} ${lines === 1 ? "line" : "lines"} · ${text.length} chars`;
-    }
-
-    function computeLineOffsets(text) {
-      const offsets = [0];
-      for (let i = 0; i < text.length; i++) {
-        if (text[i] === "\n") offsets.push(i + 1);
-      }
-      return offsets;
-    }
-
-    function formatBufferChar(ch) {
-      if (ch === "\n") return { label: "↵", ws: true, title: "Newline (\\n)" };
-      if (ch === " ") return { label: "·", ws: true, title: "Space" };
-      if (ch === "\t") return { label: "→", ws: true, title: "Tab (\\t)" };
-      if (ch === "\r") return { label: "␍", ws: true, title: "Carriage Return (\\r)" };
-      return { label: ch, ws: false, title: ch };
-    }
-
-    function renderBuffer(bufferChars, highlightRange) {
-      bufferMeta.textContent = `${bufferChars.length} ${bufferChars.length === 1 ? "character" : "characters"}`;
-      bufferEl.innerHTML = "";
-
-      if (bufferChars.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "empty-state";
-        empty.textContent = "Input buffer is empty.";
-        bufferEl.appendChild(empty);
-        return;
-      }
-
-      const frag = document.createDocumentFragment();
-      bufferChars.forEach((ch, idx) => {
-        const info = formatBufferChar(ch);
-        const cell = document.createElement("span");
-        cell.className = "buf-cell" + (info.ws ? " is-whitespace" : "");
-        if (highlightRange && idx >= highlightRange.start && idx < highlightRange.end) {
-          cell.classList.add("is-highlighted");
+          note: "Java rules: @annotations, // and /* */ comments, >>> unsigned shift, and Java modifiers and keywords."
         }
-        cell.title = `Index ${idx}: ${info.title}`;
+      };
 
-        const charSpan = document.createElement("span");
-        charSpan.className = "buf-char";
-        charSpan.textContent = info.label;
+      const CATEGORY_META = {
+        all: { label: "All", color: "var(--accent)" },
+        keyword: { label: "Keywords", color: "var(--cat-keyword)" },
+        identifier: { label: "Identifiers", color: "var(--cat-identifier)" },
+        literal: { label: "Literals", color: "var(--cat-literal)" },
+        operator: { label: "Operators", color: "var(--cat-operator)" },
+        delimiter: { label: "Delimiters", color: "var(--cat-delimiter)" },
+        comment: { label: "Comments", color: "var(--cat-comment)" },
+        preprocessor: { label: "Directives", color: "var(--cat-preprocessor)" }
+      };
 
-        const idxSpan = document.createElement("span");
-        idxSpan.className = "buf-idx";
-        idxSpan.textContent = String(idx);
+      const state = {
+        language: "python",
+        sourceText: "",
+        buffer: [],
+        tokens: [],
+        tokenRanges: [],
+        activeCategory: "all",
+        selectedTokenIndex: null,
+        errorLine: null,
+        isLoading: false,
+        requestId: 0,
+        findQuery: "",
+        findCaseSensitive: false,
+        findMatches: [],
+        findCurrentIndex: -1
+      };
 
-        cell.appendChild(charSpan);
-        cell.appendChild(idxSpan);
-        frag.appendChild(cell);
-      });
-      bufferEl.appendChild(frag);
-    }
+      const dom = {
+        code: document.getElementById("code"),
+        codeHighlight: document.getElementById("code-highlight"),
+        codeHighlightContent: document.getElementById("code-highlight-content"),
+        lineGutter: document.getElementById("line-gutter"),
+        findInput: document.getElementById("find-input"),
+        findCount: document.getElementById("find-count"),
+        findCaseBtn: document.getElementById("find-case-btn"),
+        findPrevBtn: document.getElementById("find-prev-btn"),
+        findNextBtn: document.getElementById("find-next-btn"),
+        findClearBtn: document.getElementById("find-clear-btn"),
+        langTabs: Array.from(document.querySelectorAll(".lang-tab")),
+        runBtn: document.getElementById("run-btn"),
+        clearBtn: document.getElementById("clear-btn"),
+        sampleBtn: document.getElementById("sample-btn"),
+        copyBtn: document.getElementById("copy-btn"),
+        exportBtn: document.getElementById("export-btn"),
+        sourceMeta: document.getElementById("source-meta"),
+        bufferMeta: document.getElementById("buffer-meta"),
+        tokenMeta: document.getElementById("token-meta"),
+        bufferPanel: document.getElementById("buffer-panel"),
+        tokensPanel: document.getElementById("tokens-panel"),
+        selectionBar: document.getElementById("selection-bar"),
+        selectionSummary: document.getElementById("selection-summary"),
+        clearSelectionBtn: document.getElementById("clear-selection-btn"),
+        buffer: document.getElementById("buffer"),
+        statsSection: document.getElementById("stats-section"),
+        statsBar: document.getElementById("stats-bar"),
+        statsList: document.getElementById("stats-list"),
+        filterBar: document.getElementById("filter-bar"),
+        tokenBody: document.getElementById("token-body"),
+        errorBanner: document.getElementById("error-banner"),
+        errorMessage: document.getElementById("error-message"),
+        langNotes: document.getElementById("lang-notes")
+      };
 
-    function renderFilters(tokens) {
-      const counts = { all: tokens.length };
-      for (const tok of tokens) {
-        counts[tok.category] = (counts[tok.category] || 0) + 1;
-      }
+      /* ---------- Utility Helpers ---------- */
 
-      filterBarEl.innerHTML = "";
-      for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
-        const count = counts[key] || 0;
-        if (key !== "all" && count === 0) continue;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "filter-tab";
-        btn.setAttribute("aria-pressed", String(activeCategory === key));
-        btn.textContent = `${label} (${count})`;
-        btn.addEventListener("click", () => {
-          activeCategory = key;
-          selectedTokenIndex = null;
-          renderFilters(lastData.tokens);
-          renderTokens(lastData.tokens);
-          renderBuffer(lastData.buffer, null);
-        });
-        filterBarEl.appendChild(btn);
-      }
-    }
-
-    function getTokenCharRange(tok) {
-      const offsets = computeLineOffsets(codeEl.value);
-      const lineStart = offsets[tok.line - 1] ?? 0;
-      const start = lineStart + (tok.column - 1);
-      return { start, end: start + tok.value.length };
-    }
-
-    function renderTokens(tokens) {
-      const visible =
-        activeCategory === "all"
-          ? tokens.map((tok, i) => ({ tok, idx: i + 1 }))
-          : tokens
-              .map((tok, i) => ({ tok, idx: i + 1 }))
-              .filter((entry) => entry.tok.category === activeCategory);
-
-      tokenMeta.textContent = `${tokens.length} ${tokens.length === 1 ? "token" : "tokens"}`;
-      tokenBodyEl.innerHTML = "";
-
-      if (visible.length === 0) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 6;
-        td.className = "empty-state";
-        td.textContent = tokens.length === 0 ? "No tokens generated." : "No tokens match this filter.";
-        tr.appendChild(td);
-        tokenBodyEl.appendChild(tr);
-        return;
-      }
-
-      const frag = document.createDocumentFragment();
-      for (const { tok, idx } of visible) {
-        const tr = document.createElement("tr");
-        if (selectedTokenIndex === idx) {
-          tr.classList.add("selected");
+      function computeLineOffsetsUtf16(text) {
+        const offsets = [0];
+        for (let i = 0; i < text.length; i++) {
+          if (text[i] === "\n") offsets.push(i + 1);
         }
-        tr.addEventListener("click", () => {
-          selectedTokenIndex = selectedTokenIndex === idx ? null : idx;
-          const range = selectedTokenIndex ? getTokenCharRange(tok) : null;
-          renderTokens(lastData.tokens);
-          renderBuffer(lastData.buffer, range);
-        });
-
-        const tdIdx = document.createElement("td");
-        tdIdx.className = "num-col";
-        tdIdx.textContent = String(idx);
-
-        const tdType = document.createElement("td");
-        tdType.className = "type-cell";
-        tdType.textContent = tok.type;
-
-        const tdCat = document.createElement("td");
-        tdCat.className = "cat-text";
-        tdCat.textContent = tok.category;
-
-        const tdVal = document.createElement("td");
-        tdVal.className = "val-cell";
-        tdVal.textContent = tok.value;
-
-        const tdLine = document.createElement("td");
-        tdLine.className = "num-col";
-        tdLine.textContent = String(tok.line);
-
-        const tdCol = document.createElement("td");
-        tdCol.className = "num-col";
-        tdCol.textContent = String(tok.column);
-
-        tr.append(tdIdx, tdType, tdCat, tdVal, tdLine, tdCol);
-        frag.appendChild(tr);
+        return offsets;
       }
-      tokenBodyEl.appendChild(frag);
-    }
 
-    async function runLexer() {
-      const code = codeEl.value;
-      updateSourceMeta();
-      selectedTokenIndex = null;
+      function buildUtf16ToCodePointMap(text) {
+        const map = new Map();
+        let utf16 = 0;
+        let cp = 0;
+        for (const ch of text) {
+          map.set(utf16, cp);
+          utf16 += ch.length;
+          cp += 1;
+        }
+        map.set(utf16, cp);
+        return map;
+      }
 
-      try {
-        const res = await fetch("/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code, language: currentLang })
+      function computeTokenRanges(text, tokens) {
+        if (!text || tokens.length === 0) return [];
+        const lineOffsets = computeLineOffsetsUtf16(text);
+        const utf16ToCp = buildUtf16ToCodePointMap(text);
+
+        return tokens.map((tok) => {
+          const lineStart = lineOffsets[tok.line - 1] ?? 0;
+          const utf16Start = lineStart + Math.max(0, tok.column - 1);
+          const utf16End = utf16Start + tok.value.length;
+          const start = utf16ToCp.get(utf16Start) ?? utf16Start;
+          const end = utf16ToCp.get(utf16End) ?? start + Array.from(tok.value).length;
+          return { start, end, utf16Start, utf16End };
         });
-        const data = await res.json();
+      }
 
-        lastData = {
-          buffer: Array.isArray(data.buffer) ? data.buffer : [],
-          tokens: Array.isArray(data.tokens) ? data.tokens : []
-        };
+      function formatBufferChar(ch) {
+        if (ch === "\n") return { label: "↵", ws: true, title: "Newline (\\n)" };
+        if (ch === " ") return { label: "·", ws: true, title: "Space" };
+        if (ch === "\t") return { label: "→", ws: true, title: "Tab (\\t)" };
+        if (ch === "\r") return { label: "␍", ws: true, title: "Carriage Return (\\r)" };
+        return { label: ch, ws: false, title: ch };
+      }
 
-        if (!res.ok || data.error) {
-          errorMessage.textContent = data.error || "Failed to lex source code.";
-          errorBanner.classList.add("visible");
+      function parseErrorLine(message) {
+        const match = typeof message === "string" ? message.match(/line\s+(\d+)/i) : null;
+        return match ? Number(match[1]) : null;
+      }
+
+      function getCategoryCounts(tokens) {
+        const counts = {};
+        for (const tok of tokens) {
+          counts[tok.category] = (counts[tok.category] || 0) + 1;
+        }
+        return counts;
+      }
+
+      /* ---------- Editor & Gutter Rendering ---------- */
+
+      function syncEditorScroll() {
+        dom.lineGutter.scrollTop = dom.code.scrollTop;
+        dom.codeHighlight.scrollTop = dom.code.scrollTop;
+        dom.codeHighlight.scrollLeft = dom.code.scrollLeft;
+      }
+
+      function computeFindMatches(preserveCurrent = false) {
+        const query = state.findQuery;
+        const text = dom.code.value;
+
+        if (!query || !text) {
+          state.findMatches = [];
+          state.findCurrentIndex = -1;
+          updateFindControls();
+          return;
+        }
+
+        const haystack = state.findCaseSensitive ? text : text.toLowerCase();
+        const needle = state.findCaseSensitive ? query : query.toLowerCase();
+        const matches = [];
+        let pos = 0;
+
+        while (pos <= haystack.length - needle.length) {
+          const idx = haystack.indexOf(needle, pos);
+          if (idx === -1) break;
+          matches.push({ start: idx, end: idx + needle.length });
+          pos = idx + Math.max(1, needle.length);
+        }
+
+        state.findMatches = matches;
+        if (matches.length === 0) {
+          state.findCurrentIndex = -1;
+        } else if (preserveCurrent && state.findCurrentIndex >= 0) {
+          state.findCurrentIndex = Math.min(state.findCurrentIndex, matches.length - 1);
         } else {
-          errorBanner.classList.remove("visible");
-          errorMessage.textContent = "";
+          state.findCurrentIndex = 0;
         }
 
-        if (activeCategory !== "all" && !lastData.tokens.some((t) => t.category === activeCategory)) {
-          activeCategory = "all";
+        updateFindControls();
+      }
+
+      function updateFindControls() {
+        const hasQuery = state.findQuery.length > 0;
+        const total = state.findMatches.length;
+
+        dom.findClearBtn.disabled = !hasQuery;
+        dom.findPrevBtn.disabled = total === 0;
+        dom.findNextBtn.disabled = total === 0;
+        dom.findCaseBtn.setAttribute("aria-pressed", String(state.findCaseSensitive));
+
+        if (!hasQuery) {
+          dom.findCount.textContent = "";
+          dom.findCount.classList.remove("is-empty");
+        } else if (total === 0) {
+          dom.findCount.textContent = "0 matches";
+          dom.findCount.classList.add("is-empty");
+        } else {
+          dom.findCount.textContent = `${state.findCurrentIndex + 1} / ${total}`;
+          dom.findCount.classList.remove("is-empty");
+        }
+      }
+
+      function scrollToCurrentFindMatch() {
+        const currentEl = dom.codeHighlightContent.querySelector(".find-match-current");
+        if (!currentEl) return;
+
+        const pad = 28;
+        const top = currentEl.offsetTop;
+        const bottom = top + currentEl.offsetHeight;
+        const viewTop = dom.code.scrollTop;
+        const viewBottom = viewTop + dom.code.clientHeight;
+
+        if (top - pad < viewTop) {
+          dom.code.scrollTop = Math.max(0, top - pad);
+        } else if (bottom + pad > viewBottom) {
+          dom.code.scrollTop = bottom + pad - dom.code.clientHeight;
         }
 
-        renderBuffer(lastData.buffer, null);
-        renderFilters(lastData.tokens);
-        renderTokens(lastData.tokens);
-      } catch (err) {
-        errorMessage.textContent = err instanceof Error ? err.message : "Network error.";
-        errorBanner.classList.add("visible");
+        const left = currentEl.offsetLeft;
+        const right = left + currentEl.offsetWidth;
+        const viewLeft = dom.code.scrollLeft;
+        const viewRight = viewLeft + dom.code.clientWidth;
+
+        if (left - pad < viewLeft) {
+          dom.code.scrollLeft = Math.max(0, left - pad);
+        } else if (right + pad > viewRight) {
+          dom.code.scrollLeft = right + pad - dom.code.clientWidth;
+        }
+
+        syncEditorScroll();
       }
-    }
 
-    function selectLanguage(lang, loadSample = true) {
-      currentLang = lang;
-      langTabs.forEach((tab) => {
-        tab.setAttribute("aria-selected", String(tab.dataset.lang === lang));
-      });
-      langNotesEl.textContent = SAMPLES[lang].note;
-      if (loadSample) {
-        codeEl.value = SAMPLES[lang].code;
+      function stepFindMatch(delta) {
+        const total = state.findMatches.length;
+        if (total === 0) return;
+
+        if (state.findCurrentIndex < 0) {
+          state.findCurrentIndex = delta >= 0 ? 0 : total - 1;
+        } else {
+          state.findCurrentIndex = (state.findCurrentIndex + delta + total) % total;
+        }
+
+        updateFindControls();
+        renderCodeHighlight();
+        scrollToCurrentFindMatch();
       }
-      activeCategory = "all";
-      runLexer();
-    }
 
-    langTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const lang = tab.dataset.lang;
-        if (lang) selectLanguage(lang, true);
-      });
-    });
+      function clearFind(focusEditor = false) {
+        state.findQuery = "";
+        state.findMatches = [];
+        state.findCurrentIndex = -1;
+        dom.findInput.value = "";
+        updateFindControls();
+        renderCodeHighlight();
+        if (focusEditor) {
+          dom.code.focus();
+        }
+      }
 
-    sampleBtn.addEventListener("click", () => {
-      selectLanguage(currentLang, true);
-    });
+      function renderCodeHighlight() {
+        const text = dom.code.value;
+        const target = dom.codeHighlightContent;
+        target.innerHTML = "";
 
-    runBtn.addEventListener("click", runLexer);
+        if (!text) {
+          syncEditorScroll();
+          return;
+        }
 
-    codeEl.addEventListener("input", updateSourceMeta);
-    codeEl.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
+        const isSyncedWithTokens = text === state.sourceText && state.tokens.length > 0;
+        const tokens = isSyncedWithTokens ? state.tokens : [];
+        const tokenRanges = isSyncedWithTokens ? state.tokenRanges : [];
+        const matches = state.findMatches;
+
+        if (tokens.length === 0 && matches.length === 0) {
+          target.textContent = text.endsWith("\n") ? text + "\u200b" : text;
+          syncEditorScroll();
+          return;
+        }
+
+        const boundaries = new Set([0, text.length]);
+        for (let i = 0; i < tokenRanges.length; i++) {
+          const r = tokenRanges[i];
+          if (r && r.utf16Start >= 0 && r.utf16End <= text.length && r.utf16Start < r.utf16End) {
+            boundaries.add(r.utf16Start);
+            boundaries.add(r.utf16End);
+          }
+        }
+        for (let i = 0; i < matches.length; i++) {
+          const m = matches[i];
+          if (m && m.start >= 0 && m.end <= text.length && m.start < m.end) {
+            boundaries.add(m.start);
+            boundaries.add(m.end);
+          }
+        }
+
+        const points = Array.from(boundaries).sort((a, b) => a - b);
+        const frag = document.createDocumentFragment();
+        let tokPtr = 0;
+        let matchPtr = 0;
+
+        for (let p = 0; p < points.length - 1; p++) {
+          const segStart = points[p];
+          const segEnd = points[p + 1];
+          if (segStart >= segEnd) continue;
+
+          while (tokPtr < tokenRanges.length && tokenRanges[tokPtr].utf16End <= segStart) {
+            tokPtr++;
+          }
+          while (matchPtr < matches.length && matches[matchPtr].end <= segStart) {
+            matchPtr++;
+          }
+
+          const activeTokIdx =
+            tokPtr < tokenRanges.length &&
+            tokenRanges[tokPtr].utf16Start <= segStart &&
+            tokenRanges[tokPtr].utf16End >= segEnd
+              ? tokPtr
+              : -1;
+
+          const activeMatchIdx =
+            matchPtr < matches.length &&
+            matches[matchPtr].start <= segStart &&
+            matches[matchPtr].end >= segEnd
+              ? matchPtr
+              : -1;
+
+          const slice = text.slice(segStart, segEnd);
+
+          if (activeTokIdx === -1 && activeMatchIdx === -1) {
+            frag.appendChild(document.createTextNode(slice));
+          } else {
+            const span = document.createElement("span");
+            const classes = [];
+            if (activeTokIdx !== -1) {
+              classes.push("hl-token", `cat-${tokens[activeTokIdx].category}`);
+              if (state.selectedTokenIndex === activeTokIdx + 1) {
+                classes.push("is-selected");
+              }
+            }
+            if (activeMatchIdx !== -1) {
+              classes.push("find-match");
+              if (activeMatchIdx === state.findCurrentIndex) {
+                classes.push("find-match-current");
+              }
+            }
+            span.className = classes.join(" ");
+            span.textContent = slice;
+            frag.appendChild(span);
+          }
+        }
+
+        if (text.endsWith("\n")) {
+          frag.appendChild(document.createTextNode("\u200b"));
+        }
+
+        target.appendChild(frag);
+        syncEditorScroll();
+      }
+
+      function updateEditorChrome() {
+        const text = dom.code.value;
+        const lines = text.length === 0 ? 1 : text.split("\n").length;
+        const charCount = Array.from(text).length;
+        const lineCountDisplay = text.length === 0 ? 0 : lines;
+
+        dom.sourceMeta.textContent =
+          `${lineCountDisplay} ${lineCountDisplay === 1 ? "line" : "lines"} · ${charCount} ${charCount === 1 ? "char" : "chars"}`;
+
+        const frag = document.createDocumentFragment();
+        for (let i = 1; i <= lines; i++) {
+          const span = document.createElement("span");
+          span.className = "line-num" + (state.errorLine === i ? " is-error-line" : "");
+          span.textContent = String(i);
+          frag.appendChild(span);
+        }
+        dom.lineGutter.innerHTML = "";
+        dom.lineGutter.appendChild(frag);
+        computeFindMatches(true);
+        renderCodeHighlight();
+      }
+
+      function setErrorState(message) {
+        if (message) {
+          state.errorLine = parseErrorLine(message);
+          dom.errorMessage.textContent = message;
+          dom.errorBanner.classList.add("visible");
+        } else {
+          state.errorLine = null;
+          dom.errorMessage.textContent = "";
+          dom.errorBanner.classList.remove("visible");
+        }
+        updateEditorChrome();
+      }
+
+      function setLoadingState(loading) {
+        state.isLoading = loading;
+        dom.runBtn.disabled = loading;
+        dom.runBtn.textContent = loading ? "Running..." : "Run Lexer";
+        dom.bufferPanel.classList.toggle("is-loading", loading);
+        dom.tokensPanel.classList.toggle("is-loading", loading);
+        dom.bufferPanel.setAttribute("aria-busy", String(loading));
+        dom.tokensPanel.setAttribute("aria-busy", String(loading));
+
+        if (loading && state.buffer.length === 0 && state.tokens.length === 0) {
+          renderLoadingSkeletons();
+        }
+      }
+
+      function renderLoadingSkeletons() {
+        dom.buffer.innerHTML = `
+          <div class="skeleton-stack" aria-hidden="true">
+            <div class="skeleton-line" style="width: 92%"></div>
+            <div class="skeleton-line" style="width: 76%"></div>
+          </div>
+        `;
+        dom.tokenBody.innerHTML = `
+          <tr>
+            <td colspan="6">
+              <div class="skeleton-stack" aria-hidden="true">
+                <div class="skeleton-line" style="width: 96%"></div>
+                <div class="skeleton-line" style="width: 84%"></div>
+                <div class="skeleton-line" style="width: 89%"></div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }
+
+      /* ---------- Output Rendering ---------- */
+
+      function renderSelectionBar() {
+        if (state.selectedTokenIndex === null) {
+          dom.selectionBar.classList.remove("visible");
+          dom.selectionSummary.textContent = "";
+          return;
+        }
+
+        const idx = state.selectedTokenIndex - 1;
+        const tok = state.tokens[idx];
+        const range = state.tokenRanges[idx];
+        if (!tok || !range) {
+          dom.selectionBar.classList.remove("visible");
+          return;
+        }
+
+        const endIdx = Math.max(range.start, range.end - 1);
+        const spanText = range.start === endIdx ? `index ${range.start}` : `indices ${range.start}–${endIdx}`;
+        const compactVal = tok.value.replace(/\n/g, "\\n");
+        const displayVal = compactVal.length > 28 ? compactVal.slice(0, 28) + "…" : compactVal;
+
+        dom.selectionSummary.textContent = `${tok.type} "${displayVal}" · ${spanText}`;
+        dom.selectionBar.classList.add("visible");
+      }
+
+      function renderBuffer(scrollIntoView = false) {
+        const chars = state.buffer;
+        dom.bufferMeta.textContent = `${chars.length} ${chars.length === 1 ? "character" : "characters"}`;
+        dom.buffer.innerHTML = "";
+        renderSelectionBar();
+
+        if (chars.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          const msg = document.createElement("span");
+          msg.textContent = "Input buffer is empty. Enter source code or load a sample.";
+          empty.appendChild(msg);
+          dom.buffer.appendChild(empty);
+          return;
+        }
+
+        const activeRange =
+          state.selectedTokenIndex !== null
+            ? state.tokenRanges[state.selectedTokenIndex - 1] ?? null
+            : null;
+
+        // Map character indices to token index for reverse click lookup
+        const charToTokenIdx = new Int32Array(chars.length);
+        for (let t = 0; t < state.tokenRanges.length; t++) {
+          const r = state.tokenRanges[t];
+          for (let c = r.start; c < r.end && c < chars.length; c++) {
+            charToTokenIdx[c] = t + 1;
+          }
+        }
+
+        const frag = document.createDocumentFragment();
+        let firstHighlighted = null;
+
+        for (let idx = 0; idx < chars.length; idx++) {
+          const ch = chars[idx];
+          const info = formatBufferChar(ch);
+          const cell = document.createElement("span");
+          const ownerTokenIdx = charToTokenIdx[idx];
+
+          cell.className = "buf-cell" + (info.ws ? " is-whitespace" : "");
+          if (ownerTokenIdx > 0) {
+            cell.classList.add("is-clickable");
+            cell.dataset.tokenIdx = String(ownerTokenIdx);
+          }
+
+          if (activeRange && idx >= activeRange.start && idx < activeRange.end) {
+            cell.classList.add("is-highlighted");
+            if (!firstHighlighted) firstHighlighted = cell;
+          }
+
+          cell.title =
+            ownerTokenIdx > 0
+              ? `Index ${idx}: ${info.title} (Token #${ownerTokenIdx})`
+              : `Index ${idx}: ${info.title}`;
+
+          const charSpan = document.createElement("span");
+          charSpan.className = "buf-char";
+          charSpan.textContent = info.label;
+
+          const idxSpan = document.createElement("span");
+          idxSpan.className = "buf-idx";
+          idxSpan.textContent = String(idx);
+
+          cell.append(charSpan, idxSpan);
+          frag.appendChild(cell);
+        }
+
+        dom.buffer.appendChild(frag);
+
+        if (scrollIntoView && firstHighlighted) {
+          firstHighlighted.scrollIntoView({
+            block: "nearest",
+            inline: "nearest",
+            behavior: "smooth"
+          });
+        }
+      }
+
+      function renderStats() {
+        const tokens = state.tokens;
+        if (tokens.length === 0) {
+          dom.statsSection.hidden = true;
+          dom.statsBar.innerHTML = "";
+          dom.statsList.innerHTML = "";
+          return;
+        }
+
+        const counts = getCategoryCounts(tokens);
+        dom.statsSection.hidden = false;
+        dom.statsBar.innerHTML = "";
+        dom.statsList.innerHTML = "";
+
+        const entries = Object.entries(CATEGORY_META)
+          .filter(([key]) => key !== "all" && (counts[key] || 0) > 0);
+
+        const barFrag = document.createDocumentFragment();
+        const listFrag = document.createDocumentFragment();
+
+        entries.forEach(([key, meta], index) => {
+          const count = counts[key];
+          const pct = (count / tokens.length) * 100;
+
+          const seg = document.createElement("div");
+          seg.className = "stats-bar-seg";
+          seg.style.width = `${pct.toFixed(2)}%`;
+          seg.style.background = meta.color;
+          seg.title = `${meta.label}: ${count} (${Math.round(pct)}%)`;
+          barFrag.appendChild(seg);
+
+          if (index > 0) {
+            const sep = document.createElement("span");
+            sep.className = "stat-sep";
+            sep.setAttribute("aria-hidden", "true");
+            sep.textContent = "·";
+            listFrag.appendChild(sep);
+          }
+
+          const item = document.createElement("span");
+          item.className = "stat-item";
+
+          const label = document.createElement("span");
+          label.className = `stat-label cat-${key}`;
+          label.textContent = meta.label;
+
+          const val = document.createElement("span");
+          val.className = "stat-value";
+          val.textContent = String(count);
+
+          item.append(label, val);
+          listFrag.appendChild(item);
+        });
+
+        dom.statsBar.appendChild(barFrag);
+        dom.statsList.appendChild(listFrag);
+      }
+
+      function renderFilters() {
+        const tokens = state.tokens;
+        const counts = getCategoryCounts(tokens);
+        counts.all = tokens.length;
+
+        dom.filterBar.innerHTML = "";
+        const frag = document.createDocumentFragment();
+
+        for (const [key, meta] of Object.entries(CATEGORY_META)) {
+          const count = counts[key] || 0;
+          if (key !== "all" && count === 0) continue;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-tab";
+          btn.setAttribute("aria-pressed", String(state.activeCategory === key));
+          btn.textContent = `${meta.label} (${count})`;
+          btn.addEventListener("click", () => {
+            state.activeCategory = key;
+            state.selectedTokenIndex = null;
+            renderFilters();
+            renderTokens();
+            renderBuffer(false);
+          });
+          frag.appendChild(btn);
+        }
+
+        dom.filterBar.appendChild(frag);
+      }
+
+      function renderTokens(scrollSelectedRow = false) {
+        const tokens = state.tokens;
+        const visible =
+          state.activeCategory === "all"
+            ? tokens.map((tok, i) => ({ tok, idx: i + 1 }))
+            : tokens
+                .map((tok, i) => ({ tok, idx: i + 1 }))
+                .filter((entry) => entry.tok.category === state.activeCategory);
+
+        dom.tokenMeta.textContent = `${tokens.length} ${tokens.length === 1 ? "token" : "tokens"}`;
+        dom.copyBtn.disabled = tokens.length === 0;
+        dom.exportBtn.disabled = tokens.length === 0;
+        dom.tokenBody.innerHTML = "";
+
+        if (visible.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          const msg = document.createElement("span");
+
+          if (tokens.length === 0) {
+            msg.textContent = state.errorLine
+              ? "Lexical error prevented token output. Fix the syntax error and run again."
+              : "No tokens generated yet. Enter source code or load a sample.";
+            empty.appendChild(msg);
+
+            if (!state.errorLine) {
+              const action = document.createElement("button");
+              action.type = "button";
+              action.className = "btn-secondary";
+              action.textContent = "Load Sample";
+              action.addEventListener("click", () => selectLanguage(state.language, true));
+              empty.appendChild(action);
+            }
+          } else {
+            msg.textContent = "No tokens match this category filter.";
+            empty.appendChild(msg);
+
+            const resetFilterBtn = document.createElement("button");
+            resetFilterBtn.type = "button";
+            resetFilterBtn.className = "btn-secondary";
+            resetFilterBtn.textContent = "Show All Tokens";
+            resetFilterBtn.addEventListener("click", () => {
+              state.activeCategory = "all";
+              renderFilters();
+              renderTokens();
+            });
+            empty.appendChild(resetFilterBtn);
+          }
+
+          td.appendChild(empty);
+          tr.appendChild(td);
+          dom.tokenBody.appendChild(tr);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        let selectedRowEl = null;
+
+        for (const { tok, idx } of visible) {
+          const tr = document.createElement("tr");
+          tr.className = "token-row" + (state.selectedTokenIndex === idx ? " selected" : "");
+          tr.tabIndex = 0;
+          tr.setAttribute("aria-selected", String(state.selectedTokenIndex === idx));
+
+          if (state.selectedTokenIndex === idx) {
+            selectedRowEl = tr;
+          }
+
+          const handleSelect = () => selectToken(idx, true);
+          tr.addEventListener("click", handleSelect);
+          tr.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleSelect();
+            }
+          });
+
+          const tdIdx = document.createElement("td");
+          tdIdx.className = "num-col";
+          tdIdx.textContent = String(idx);
+
+          const tdType = document.createElement("td");
+          tdType.className = "type-cell";
+          tdType.textContent = tok.type;
+
+          const tdCat = document.createElement("td");
+          tdCat.className = `cat-cell cat-${tok.category}`;
+          tdCat.textContent = tok.category;
+
+          const tdVal = document.createElement("td");
+          tdVal.className = "val-cell";
+          const valSpan = document.createElement("span");
+          valSpan.className = "val-preview";
+          valSpan.textContent = tok.value;
+          tdVal.appendChild(valSpan);
+
+          const tdLine = document.createElement("td");
+          tdLine.className = "num-col";
+          tdLine.textContent = String(tok.line);
+
+          const tdCol = document.createElement("td");
+          tdCol.className = "num-col";
+          tdCol.textContent = String(tok.column);
+
+          tr.append(tdIdx, tdType, tdCat, tdVal, tdLine, tdCol);
+          frag.appendChild(tr);
+        }
+
+        dom.tokenBody.appendChild(frag);
+
+        if (scrollSelectedRow && selectedRowEl) {
+          selectedRowEl.scrollIntoView({
+            block: "nearest",
+            behavior: "smooth"
+          });
+        }
+      }
+
+      function renderAllOutputs() {
+        renderCodeHighlight();
+        renderStats();
+        renderFilters();
+        renderTokens(false);
+        renderBuffer(false);
+      }
+
+      /* ---------- Interaction & Actions ---------- */
+
+      function selectToken(idx, toggle = true, scrollBuffer = true, scrollTable = false) {
+        if (toggle && state.selectedTokenIndex === idx) {
+          state.selectedTokenIndex = null;
+        } else {
+          state.selectedTokenIndex = idx;
+          const tok = state.tokens[idx - 1];
+          if (tok && state.activeCategory !== "all" && tok.category !== state.activeCategory) {
+            state.activeCategory = "all";
+            renderFilters();
+          }
+        }
+        renderCodeHighlight();
+        renderTokens(scrollTable);
+        renderBuffer(scrollBuffer);
+      }
+
+      async function runLexer() {
+        const code = dom.code.value;
+        const currentRequest = ++state.requestId;
+        state.selectedTokenIndex = null;
+        updateEditorChrome();
+
+        if (code.length === 0) {
+          state.sourceText = "";
+          state.buffer = [];
+          state.tokens = [];
+          state.tokenRanges = [];
+          state.activeCategory = "all";
+          setErrorState(null);
+          renderAllOutputs();
+          return;
+        }
+
+        setLoadingState(true);
+
+        try {
+          const res = await fetch("/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, language: state.language })
+          });
+          const data = await res.json();
+
+          if (currentRequest !== state.requestId) return;
+
+          state.sourceText = code;
+          state.buffer = Array.isArray(data.buffer) ? data.buffer : [];
+          state.tokens = Array.isArray(data.tokens) ? data.tokens : [];
+          state.tokenRanges = computeTokenRanges(code, state.tokens);
+
+          if (!res.ok || data.error) {
+            setErrorState(data.error || "Failed to lex source code.");
+          } else {
+            setErrorState(null);
+          }
+
+          if (
+            state.activeCategory !== "all" &&
+            !state.tokens.some((t) => t.category === state.activeCategory)
+          ) {
+            state.activeCategory = "all";
+          }
+
+          renderAllOutputs();
+        } catch (err) {
+          if (currentRequest !== state.requestId) return;
+          setErrorState(err instanceof Error ? err.message : "Network error while running lexer.");
+          renderAllOutputs();
+        } finally {
+          if (currentRequest === state.requestId) {
+            setLoadingState(false);
+          }
+        }
+      }
+
+      function selectLanguage(lang, loadSample = true) {
+        if (!SAMPLES[lang]) return;
+        state.language = lang;
+        dom.langTabs.forEach((tab) => {
+          tab.setAttribute("aria-selected", String(tab.dataset.lang === lang));
+        });
+        dom.langNotes.textContent = SAMPLES[lang].note;
+        if (loadSample) {
+          dom.code.value = SAMPLES[lang].code;
+        }
+        state.activeCategory = "all";
         runLexer();
       }
-    });
 
-    // Initialize with Python sample
-    selectLanguage("python", true);
+      function clearEditor() {
+        dom.code.value = "";
+        state.sourceText = "";
+        state.buffer = [];
+        state.tokens = [];
+        state.tokenRanges = [];
+        state.selectedTokenIndex = null;
+        state.activeCategory = "all";
+        setErrorState(null);
+        renderAllOutputs();
+        dom.code.focus();
+      }
+
+      async function copyTokensJson() {
+        if (state.tokens.length === 0) return;
+        const payload = JSON.stringify(state.tokens, null, 2);
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(payload);
+          } else {
+            const temp = document.createElement("textarea");
+            temp.value = payload;
+            temp.style.position = "fixed";
+            temp.style.opacity = "0";
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+          }
+
+          dom.copyBtn.textContent = "Copied";
+          dom.copyBtn.classList.add("is-confirmed");
+          window.setTimeout(() => {
+            dom.copyBtn.textContent = "Copy JSON";
+            dom.copyBtn.classList.remove("is-confirmed");
+          }, 1600);
+        } catch {
+          setErrorState("Unable to copy tokens to clipboard.");
+        }
+      }
+
+      function exportTokensJson() {
+        if (state.tokens.length === 0) return;
+        const payload = JSON.stringify(
+          {
+            language: state.language,
+            tokenCount: state.tokens.length,
+            categoryCounts: getCategoryCounts(state.tokens),
+            tokens: state.tokens
+          },
+          null,
+          2
+        );
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `tokens-${state.language}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function handleEditorKeydown(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          runLexer();
+          return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          dom.findInput.focus();
+          dom.findInput.select();
+          return;
+        }
+
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const start = dom.code.selectionStart;
+          const end = dom.code.selectionEnd;
+          const value = dom.code.value;
+          dom.code.value = value.slice(0, start) + "    " + value.slice(end);
+          dom.code.selectionStart = dom.code.selectionEnd = start + 4;
+          updateEditorChrome();
+        }
+      }
+
+      /* ---------- Event Wiring ---------- */
+
+      dom.langTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const lang = tab.dataset.lang;
+          if (lang) selectLanguage(lang, true);
+        });
+      });
+
+      dom.runBtn.addEventListener("click", runLexer);
+      dom.clearBtn.addEventListener("click", clearEditor);
+      dom.sampleBtn.addEventListener("click", () => selectLanguage(state.language, true));
+      dom.copyBtn.addEventListener("click", copyTokensJson);
+      dom.exportBtn.addEventListener("click", exportTokensJson);
+
+      dom.findInput.addEventListener("input", () => {
+        state.findQuery = dom.findInput.value;
+        computeFindMatches(false);
+        renderCodeHighlight();
+        scrollToCurrentFindMatch();
+      });
+
+      dom.findInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          stepFindMatch(e.shiftKey ? -1 : 1);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          clearFind(true);
+        }
+      });
+
+      dom.findCaseBtn.addEventListener("click", () => {
+        state.findCaseSensitive = !state.findCaseSensitive;
+        computeFindMatches(false);
+        renderCodeHighlight();
+        scrollToCurrentFindMatch();
+        dom.findInput.focus();
+      });
+
+      dom.findPrevBtn.addEventListener("click", () => stepFindMatch(-1));
+      dom.findNextBtn.addEventListener("click", () => stepFindMatch(1));
+      dom.findClearBtn.addEventListener("click", () => clearFind(true));
+
+      dom.clearSelectionBtn.addEventListener("click", () => {
+        state.selectedTokenIndex = null;
+        renderCodeHighlight();
+        renderTokens(false);
+        renderBuffer(false);
+      });
+
+      dom.buffer.addEventListener("click", (e) => {
+        const cell = e.target.closest(".buf-cell[data-token-idx]");
+        if (!cell) return;
+        const idx = Number(cell.dataset.tokenIdx);
+        if (Number.isFinite(idx) && idx > 0) {
+          selectToken(idx, true, false, true);
+        }
+      });
+
+      dom.code.addEventListener("input", updateEditorChrome);
+      dom.code.addEventListener("scroll", syncEditorScroll);
+      dom.code.addEventListener("keydown", handleEditorKeydown);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (document.activeElement === dom.findInput) {
+          clearFind(true);
+        } else if (state.selectedTokenIndex !== null) {
+          state.selectedTokenIndex = null;
+          renderCodeHighlight();
+          renderTokens(false);
+          renderBuffer(false);
+        } else if (state.findQuery) {
+          clearFind(false);
+        }
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => {
+          dom.lineGutter.style.height = `${dom.code.clientHeight}px`;
+          dom.codeHighlight.style.width = `${dom.code.clientWidth}px`;
+          dom.codeHighlight.style.height = `${dom.code.clientHeight}px`;
+        });
+        ro.observe(dom.code);
+      }
+
+      // Initialize playground
+      selectLanguage("python", true);
+    })();
   </script>
 </body>
 </html>
