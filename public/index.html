@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Compiler Lexer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: #e0f2fe;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #b91c1c;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar Contract: Brand — Language Selector — Primary Action */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      padding: 14px 32px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+
+    .lang-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-subtle);
+      border-radius: 8px;
+    }
+
+    .lang-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .lang-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .lang-tab[aria-selected="true"] {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .lang-tab:focus-visible,
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .filter-tab:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 150ms, color 150ms, background-color 150ms;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--text-muted);
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    /* Main Two-Zone Workspace */
+    .workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 32px 48px;
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(440px, 1.25fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    textarea#code {
+      width: 100%;
+      min-height: 320px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      resize: vertical;
+      tab-size: 4;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 8px;
+      color: var(--error-text);
+      font-size: 13px;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .error-label {
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    /* Output Stack */
+    .output-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Stage 1: Input Buffer */
+    .buffer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 190px;
+      overflow-y: auto;
+      padding: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+    }
+
+    .buf-cell {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 26px;
+      padding: 3px 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      transition: border-color 120ms, background-color 120ms;
+    }
+
+    .buf-cell.is-whitespace {
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+    }
+
+    .buf-cell.is-highlighted {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .buf-char {
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    .buf-idx {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    /* Stage 2: Token Stream */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .filter-tab {
+      border: 1px solid transparent;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 140ms, color 140ms;
+    }
+
+    .filter-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .filter-tab[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .table-wrap {
+      max-height: 380px;
+      overflow-y: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 12px;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 120ms;
+    }
+
+    tbody tr:hover,
+    tbody tr.selected {
+      background: var(--accent-soft);
+    }
+
+    .num-col {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      width: 68px;
+    }
+
+    .type-cell {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .cat-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .val-cell {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .spec-note {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 960px) {
+      .topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 16px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">Mini Compiler Lexer</a>
+
+    <div class="lang-tabs" role="tablist" aria-label="Source Language">
+      <button type="button" class="lang-tab" role="tab" data-lang="python" aria-selected="true">Python</button>
+      <button type="button" class="lang-tab" role="tab" data-lang="c" aria-selected="false">C</button>
+      <button type="button" class="lang-tab" role="tab" data-lang="cpp" aria-selected="false">C++</button>
+      <button type="button" class="lang-tab" role="tab" data-lang="java" aria-selected="false">Java</button>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="run-btn" class="btn-primary">Run Lexer</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Zone: Source Input -->
+    <section class="panel" aria-labelledby="source-heading">
+      <div class="panel-header">
+        <h1 id="source-heading" class="panel-title">01. Source Code Input</h1>
+        <span id="source-meta" class="meta-line">0 lines · 0 chars</span>
+      </div>
+
+      <div class="editor-toolbar">
+        <span class="hint-text">Select a language or edit code, then run lexical analysis (Ctrl+Enter).</span>
+        <button type="button" id="sample-btn" class="btn-secondary">Reset Sample</button>
+      </div>
+
+      <textarea id="code" spellcheck="false" aria-label="Source code editor"></textarea>
+
+      <div id="error-banner" class="error-banner" role="alert">
+        <span class="error-label">Lexical Error:</span>
+        <span id="error-message"></span>
+      </div>
+
+      <div id="lang-notes" class="spec-note"></div>
+    </section>
+
+    <!-- Right Zone: Buffer & Tokens -->
+    <div class="output-stack">
+      <section class="panel" aria-labelledby="buffer-heading">
+        <div class="panel-header">
+          <h2 id="buffer-heading" class="panel-title">02. Input Buffer (Character Stream)</h2>
+          <span id="buffer-meta" class="meta-line">0 characters</span>
+        </div>
+        <div id="buffer" class="buffer-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="tokens-heading">
+        <div class="panel-header">
+          <h2 id="tokens-heading" class="panel-title">03. Token Stream</h2>
+          <span id="token-meta" class="meta-line">0 tokens</span>
+        </div>
+
+        <div id="filter-bar" class="filter-bar" role="group" aria-label="Filter tokens by category"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="num-col">#</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Value</th>
+                <th class="num-col">Line</th>
+                <th class="num-col">Col</th>
+              </tr>
+            </thead>
+            <tbody id="token-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const SAMPLES = {
+      python: {
+        code: `# Python factorial example
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)`,
+        note: "Python rules: # line comments, triple-quoted and quoted strings, // floor division operator, and Python 3 keywords."
+      },
+      c: {
+        code: `#include <stdio.h>
+
+/* Compute sum of two numbers */
+int add(int x, int y) {
+    return x + y;
+}`,
+        note: "C rules: # preprocessor directives, // and /* */ comments, character literals, pointers (->), and C keywords."
+      },
+      cpp: {
+        code: `#include <iostream>
+
+class Counter {
+public:
+    int value = 0;
+    void inc() { value++; }
+};`,
+        note: "C++ rules: # preprocessor directives, :: scope resolution, stream operators (<< >>), and C++ OOP keywords."
+      },
+      java: {
+        code: `public class Greeter {
+    // Entry point
+    public static void main(String[] args) {
+        String msg = "Hello, Lexer!";
+        System.out.println(msg);
+    }
+}`,
+        note: "Java rules: @annotations, // and /* */ comments, >>> unsigned shift, and Java modifiers and keywords."
+      }
+    };
+
+    const CATEGORY_LABELS = {
+      all: "All",
+      keyword: "Keywords",
+      identifier: "Identifiers",
+      literal: "Literals",
+      operator: "Operators",
+      delimiter: "Delimiters",
+      comment: "Comments",
+      preprocessor: "Directives"
+    };
+
+    let currentLang = "python";
+    let lastData = { buffer: [], tokens: [] };
+    let activeCategory = "all";
+    let selectedTokenIndex = null;
+
+    const codeEl = document.getElementById("code");
+    const langTabs = document.querySelectorAll(".lang-tab");
+    const runBtn = document.getElementById("run-btn");
+    const sampleBtn = document.getElementById("sample-btn");
+    const sourceMeta = document.getElementById("source-meta");
+    const bufferMeta = document.getElementById("buffer-meta");
+    const tokenMeta = document.getElementById("token-meta");
+    const bufferEl = document.getElementById("buffer");
+    const filterBarEl = document.getElementById("filter-bar");
+    const tokenBodyEl = document.getElementById("token-body");
+    const errorBanner = document.getElementById("error-banner");
+    const errorMessage = document.getElementById("error-message");
+    const langNotesEl = document.getElementById("lang-notes");
+
+    function updateSourceMeta() {
+      const text = codeEl.value;
+      const lines = text.length === 0 ? 0 : text.split("\n").length;
+      sourceMeta.textContent = `${lines} ${lines === 1 ? "line" : "lines"} · ${text.length} chars`;
+    }
+
+    function computeLineOffsets(text) {
+      const offsets = [0];
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === "\n") offsets.push(i + 1);
+      }
+      return offsets;
+    }
+
+    function formatBufferChar(ch) {
+      if (ch === "\n") return { label: "↵", ws: true, title: "Newline (\\n)" };
+      if (ch === " ") return { label: "·", ws: true, title: "Space" };
+      if (ch === "\t") return { label: "→", ws: true, title: "Tab (\\t)" };
+      if (ch === "\r") return { label: "␍", ws: true, title: "Carriage Return (\\r)" };
+      return { label: ch, ws: false, title: ch };
+    }
+
+    function renderBuffer(bufferChars, highlightRange) {
+      bufferMeta.textContent = `${bufferChars.length} ${bufferChars.length === 1 ? "character" : "characters"}`;
+      bufferEl.innerHTML = "";
+
+      if (bufferChars.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "Input buffer is empty.";
+        bufferEl.appendChild(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      bufferChars.forEach((ch, idx) => {
+        const info = formatBufferChar(ch);
+        const cell = document.createElement("span");
+        cell.className = "buf-cell" + (info.ws ? " is-whitespace" : "");
+        if (highlightRange && idx >= highlightRange.start && idx < highlightRange.end) {
+          cell.classList.add("is-highlighted");
+        }
+        cell.title = `Index ${idx}: ${info.title}`;
+
+        const charSpan = document.createElement("span");
+        charSpan.className = "buf-char";
+        charSpan.textContent = info.label;
+
+        const idxSpan = document.createElement("span");
+        idxSpan.className = "buf-idx";
+        idxSpan.textContent = String(idx);
+
+        cell.appendChild(charSpan);
+        cell.appendChild(idxSpan);
+        frag.appendChild(cell);
+      });
+      bufferEl.appendChild(frag);
+    }
+
+    function renderFilters(tokens) {
+      const counts = { all: tokens.length };
+      for (const tok of tokens) {
+        counts[tok.category] = (counts[tok.category] || 0) + 1;
+      }
+
+      filterBarEl.innerHTML = "";
+      for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
+        const count = counts[key] || 0;
+        if (key !== "all" && count === 0) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "filter-tab";
+        btn.setAttribute("aria-pressed", String(activeCategory === key));
+        btn.textContent = `${label} (${count})`;
+        btn.addEventListener("click", () => {
+          activeCategory = key;
+          selectedTokenIndex = null;
+          renderFilters(lastData.tokens);
+          renderTokens(lastData.tokens);
+          renderBuffer(lastData.buffer, null);
+        });
+        filterBarEl.appendChild(btn);
+      }
+    }
+
+    function getTokenCharRange(tok) {
+      const offsets = computeLineOffsets(codeEl.value);
+      const lineStart = offsets[tok.line - 1] ?? 0;
+      const start = lineStart + (tok.column - 1);
+      return { start, end: start + tok.value.length };
+    }
+
+    function renderTokens(tokens) {
+      const visible =
+        activeCategory === "all"
+          ? tokens.map((tok, i) => ({ tok, idx: i + 1 }))
+          : tokens
+              .map((tok, i) => ({ tok, idx: i + 1 }))
+              .filter((entry) => entry.tok.category === activeCategory);
+
+      tokenMeta.textContent = `${tokens.length} ${tokens.length === 1 ? "token" : "tokens"}`;
+      tokenBodyEl.innerHTML = "";
+
+      if (visible.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "empty-state";
+        td.textContent = tokens.length === 0 ? "No tokens generated." : "No tokens match this filter.";
+        tr.appendChild(td);
+        tokenBodyEl.appendChild(tr);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const { tok, idx } of visible) {
+        const tr = document.createElement("tr");
+        if (selectedTokenIndex === idx) {
+          tr.classList.add("selected");
+        }
+        tr.addEventListener("click", () => {
+          selectedTokenIndex = selectedTokenIndex === idx ? null : idx;
+          const range = selectedTokenIndex ? getTokenCharRange(tok) : null;
+          renderTokens(lastData.tokens);
+          renderBuffer(lastData.buffer, range);
+        });
+
+        const tdIdx = document.createElement("td");
+        tdIdx.className = "num-col";
+        tdIdx.textContent = String(idx);
+
+        const tdType = document.createElement("td");
+        tdType.className = "type-cell";
+        tdType.textContent = tok.type;
+
+        const tdCat = document.createElement("td");
+        tdCat.className = "cat-text";
+        tdCat.textContent = tok.category;
+
+        const tdVal = document.createElement("td");
+        tdVal.className = "val-cell";
+        tdVal.textContent = tok.value;
+
+        const tdLine = document.createElement("td");
+        tdLine.className = "num-col";
+        tdLine.textContent = String(tok.line);
+
+        const tdCol = document.createElement("td");
+        tdCol.className = "num-col";
+        tdCol.textContent = String(tok.column);
+
+        tr.append(tdIdx, tdType, tdCat, tdVal, tdLine, tdCol);
+        frag.appendChild(tr);
+      }
+      tokenBodyEl.appendChild(frag);
+    }
+
+    async function runLexer() {
+      const code = codeEl.value;
+      updateSourceMeta();
+      selectedTokenIndex = null;
+
+      try {
+        const res = await fetch("/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, language: currentLang })
+        });
+        const data = await res.json();
+
+        lastData = {
+          buffer: Array.isArray(data.buffer) ? data.buffer : [],
+          tokens: Array.isArray(data.tokens) ? data.tokens : []
+        };
+
+        if (!res.ok || data.error) {
+          errorMessage.textContent = data.error || "Failed to lex source code.";
+          errorBanner.classList.add("visible");
+        } else {
+          errorBanner.classList.remove("visible");
+          errorMessage.textContent = "";
+        }
+
+        if (activeCategory !== "all" && !lastData.tokens.some((t) => t.category === activeCategory)) {
+          activeCategory = "all";
+        }
+
+        renderBuffer(lastData.buffer, null);
+        renderFilters(lastData.tokens);
+        renderTokens(lastData.tokens);
+      } catch (err) {
+        errorMessage.textContent = err instanceof Error ? err.message : "Network error.";
+        errorBanner.classList.add("visible");
+      }
+    }
+
+    function selectLanguage(lang, loadSample = true) {
+      currentLang = lang;
+      langTabs.forEach((tab) => {
+        tab.setAttribute("aria-selected", String(tab.dataset.lang === lang));
+      });
+      langNotesEl.textContent = SAMPLES[lang].note;
+      if (loadSample) {
+        codeEl.value = SAMPLES[lang].code;
+      }
+      activeCategory = "all";
+      runLexer();
+    }
+
+    langTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const lang = tab.dataset.lang;
+        if (lang) selectLanguage(lang, true);
+      });
+    });
+
+    sampleBtn.addEventListener("click", () => {
+      selectLanguage(currentLang, true);
+    });
+
+    runBtn.addEventListener("click", runLexer);
+
+    codeEl.addEventListener("input", updateSourceMeta);
+    codeEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runLexer();
+      }
+    });
+
+    // Initialize with Python sample
+    selectLanguage("python", true);
+  </script>
+</body>
+</html>
