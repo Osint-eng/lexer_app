@@ -6,12 +6,12 @@
   <title>Mini Compiler Lexer</title>
   <meta
     name="description"
-    content="Interactive lexical analyzer playground for Python, C, C++, and Java with character buffer inspection, token stream filtering, and category statistics."
+    content="Interactive lexical analyzer playground for Python, C, C++, and Java with character buffer inspection, token stream filtering, and code search."
   />
   <meta property="og:title" content="Mini Compiler Lexer" />
   <meta
     property="og:description"
-    content="Interactive lexical analyzer playground for Python, C, C++, and Java with character buffer inspection, token stream filtering, and category statistics."
+    content="Interactive lexical analyzer playground for Python, C, C++, and Java with character buffer inspection, token stream filtering, and code search."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,26 +26,25 @@
       --bg-surface: #111820;
       --bg-subtle: #18212b;
       --bg-inset: #0a0e13;
-      --border-hairline: #232f3c;
+      --border-hairline: #222e3a;
       --border-strong: #324252;
       --text-primary: #e6edf3;
-      --text-secondary: #a8b6c5;
+      --text-secondary: #a6b4c3;
       --text-muted: #8494a6;
       --accent: #58d6bd;
       --accent-hover: #76e3cd;
       --accent-ink: #07221d;
       --accent-soft: rgba(88, 214, 189, 0.14);
-      --accent-border: rgba(88, 214, 189, 0.42);
+      --accent-border: rgba(88, 214, 189, 0.45);
       --error-bg: #2a171b;
       --error-border: #6b323c;
       --error-text: #ffadad;
 
-      /* Syntax category tones (restrained, harmonious on dark slate) */
       --cat-keyword: #58d6bd;
       --cat-identifier: #8ab4f8;
       --cat-literal: #e5b869;
       --cat-operator: #c4a0f5;
-      --cat-delimiter: #8f9fb1;
+      --cat-delimiter: #94a3b5;
       --cat-comment: #6e7f91;
       --cat-preprocessor: #f28b82;
 
@@ -66,13 +65,12 @@
       font-family: var(--font-sans);
       background-color: var(--bg-canvas);
       background-image: radial-gradient(
-        ellipse 80% 50% at 50% -18%,
+        ellipse 80% 45% at 50% -18%,
         rgba(88, 214, 189, 0.08),
         transparent 60%
       );
       color: var(--text-primary);
       line-height: 1.5;
-      letter-spacing: 0.005em;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -82,6 +80,7 @@
     }
 
     button,
+    input,
     textarea {
       font: inherit;
     }
@@ -91,7 +90,41 @@
       outline-offset: 2px;
     }
 
-    /* Top Bar Contract: Brand — Language Segmented Control — Primary Action */
+    /* Subtle dark scrollbars */
+    textarea#code,
+    .buffer-grid,
+    .table-wrap {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    textarea#code::-webkit-scrollbar,
+    .buffer-grid::-webkit-scrollbar,
+    .table-wrap::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    textarea#code::-webkit-scrollbar-track,
+    .buffer-grid::-webkit-scrollbar-track,
+    .table-wrap::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    textarea#code::-webkit-scrollbar-thumb,
+    .buffer-grid::-webkit-scrollbar-thumb,
+    .table-wrap::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    textarea#code::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* Top Navigation Bar (Brand — Language Selector — Primary Action) */
     .topbar {
       position: sticky;
       top: 0;
@@ -101,7 +134,7 @@
       justify-content: space-between;
       gap: 32px;
       padding: 14px 32px;
-      background: rgba(13, 18, 24, 0.9);
+      background: rgba(13, 18, 24, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-hairline);
     }
@@ -157,11 +190,11 @@
       flex-shrink: 0;
     }
 
+    /* Buttons */
     .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
       border: none;
       background: var(--accent);
       color: var(--accent-ink);
@@ -194,12 +227,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      min-height: 31px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-subtle);
       color: var(--text-secondary);
       font-size: 12.5px;
       font-weight: 500;
+      line-height: 1;
       padding: 6px 12px;
       border-radius: 7px;
       cursor: pointer;
@@ -221,19 +255,20 @@
       cursor: not-allowed;
     }
 
-    .btn-secondary.is-confirmed {
+    .btn-secondary.is-confirmed,
+    .btn-secondary.is-active {
       border-color: var(--accent-border);
       color: var(--accent);
       background: var(--accent-soft);
     }
 
-    /* Main Workspace Grid */
+    /* Workspace Layout */
     .workspace {
       max-width: 1400px;
       margin: 0 auto;
       padding: 24px 32px 48px;
       display: grid;
-      grid-template-columns: minmax(360px, 0.95fr) minmax(460px, 1.3fr);
+      grid-template-columns: minmax(380px, 0.96fr) minmax(460px, 1.28fr);
       gap: 20px;
       align-items: start;
     }
@@ -250,8 +285,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 10px 14px;
       margin-bottom: 14px;
+      min-height: 31px;
     }
 
     .panel-title-group {
@@ -259,6 +296,7 @@
       align-items: baseline;
       gap: 10px;
       min-width: 0;
+      flex-wrap: wrap;
     }
 
     .panel-title {
@@ -273,8 +311,23 @@
     .panel-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       flex-shrink: 0;
+    }
+
+    .action-divider {
+      width: 1px;
+      height: 18px;
+      margin: 0 2px;
+      background: var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .btn-icon-text {
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 12px;
     }
 
     .meta-line {
@@ -284,54 +337,34 @@
       white-space: nowrap;
     }
 
-    /* Editor Section */
-    .editor-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
+    .meta-line .is-stale {
+      color: var(--cat-literal);
     }
 
-    .hint-text {
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
-
-    .kbd {
-      display: inline-block;
-      padding: 1px 5px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-hairline);
-      border-radius: 4px;
-    }
-
-    /* Search / Find Bar */
+    /* Find Bar */
     .find-bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
-      padding: 6px 8px;
+      margin-bottom: 12px;
+      padding: 5px 8px;
       background: var(--bg-inset);
       border: 1px solid var(--border-hairline);
       border-radius: 8px;
+      transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
     }
 
     .find-bar:focus-within {
-      border-color: var(--border-strong);
+      border-color: rgba(88, 214, 189, 0.58);
+      box-shadow: 0 0 0 2px rgba(88, 214, 189, 0.08);
     }
 
     .find-input-wrap {
-      position: relative;
       flex: 1;
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .find-icon {
@@ -346,9 +379,12 @@
       border: none;
       background: transparent;
       color: var(--text-primary);
-      font-family: var(--font-sans);
       font-size: 13px;
-      padding: 4px 2px;
+      padding: 4px 0;
+      outline: none;
+    }
+
+    input#find-input:focus-visible {
       outline: none;
     }
 
@@ -363,7 +399,7 @@
       font-variant-numeric: tabular-nums;
       color: var(--text-muted);
       white-space: nowrap;
-      padding-right: 4px;
+      padding-right: 2px;
     }
 
     .find-count.is-empty {
@@ -373,17 +409,19 @@
     .find-controls {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       flex-shrink: 0;
+      padding-left: 6px;
+      border-left: 1px solid var(--border-hairline);
     }
 
     .find-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 30px;
+      min-width: 28px;
       height: 28px;
-      padding: 0 7px;
+      padding: 0 6px;
       border: 1px solid transparent;
       border-radius: 6px;
       background: transparent;
@@ -404,7 +442,7 @@
     }
 
     .find-btn:disabled {
-      opacity: 0.35;
+      opacity: 0.32;
       cursor: not-allowed;
     }
 
@@ -414,6 +452,7 @@
       border-color: rgba(88, 214, 189, 0.3);
     }
 
+    /* Code Editor & Overlay */
     .editor-frame {
       display: flex;
       align-items: stretch;
@@ -431,24 +470,43 @@
 
     .line-gutter {
       flex: 0 0 auto;
-      min-width: 44px;
-      max-height: 440px;
-      padding: 14px 10px 14px 12px;
+      min-width: 46px;
       background: #0d131a;
       border-right: 1px solid var(--border-hairline);
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--text-muted);
-      text-align: right;
       user-select: none;
       overflow: hidden;
+    }
+
+    .line-gutter-viewport {
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .line-gutter-inner {
+      padding: 14px 10px 14px 12px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 22px;
+      color: var(--text-muted);
+      text-align: right;
       font-variant-numeric: tabular-nums;
+      will-change: transform;
     }
 
     .line-num {
       display: block;
-      height: 21.6px;
+      height: 22px;
+      line-height: 22px;
+      transition: color 100ms var(--ease-out);
+    }
+
+    .line-num.is-active-line {
+      color: var(--text-primary);
+    }
+
+    .line-num.is-find-line {
+      color: #fbbf24;
+      font-weight: 600;
     }
 
     .line-num.is-error-line {
@@ -463,7 +521,7 @@
       overflow: hidden;
     }
 
-    .code-highlight,
+    .code-highlight code,
     textarea#code {
       margin: 0;
       padding: 14px;
@@ -471,19 +529,26 @@
       font-family: var(--font-mono);
       font-size: 13.5px;
       font-weight: 400;
-      line-height: 1.6;
+      line-height: 22px;
       letter-spacing: 0;
-      word-spacing: normal;
+      word-spacing: 0;
+      font-kerning: none;
       font-variant-ligatures: none;
+      text-rendering: optimizeSpeed;
       white-space: pre;
+      overflow-wrap: normal;
+      word-break: normal;
       tab-size: 4;
-      box-sizing: border-box;
+      -moz-tab-size: 4;
     }
 
     .code-highlight {
       position: absolute;
       top: 0;
       left: 0;
+      margin: 0;
+      padding: 0;
+      border: none;
       z-index: 1;
       overflow: hidden;
       pointer-events: none;
@@ -492,31 +557,38 @@
     }
 
     .code-highlight code {
-      display: inline-block;
+      position: relative;
+      display: block;
+      width: max-content;
       min-width: 100%;
-      font: inherit;
-      letter-spacing: inherit;
-      word-spacing: inherit;
-      white-space: inherit;
+      will-change: transform;
     }
 
     .hl-token.is-selected {
-      background: rgba(88, 214, 189, 0.2);
+      background: rgba(88, 214, 189, 0.22);
       border-radius: 3px;
-      box-shadow: 0 0 0 1px rgba(88, 214, 189, 0.4);
+      box-shadow: inset 0 0 0 1px rgba(88, 214, 189, 0.55);
     }
 
-    .find-match {
-      background: rgba(229, 184, 105, 0.24);
-      border-radius: 2px;
-      box-shadow: inset 0 0 0 1px rgba(229, 184, 105, 0.35);
+    .code-highlight .find-match {
+      background: rgba(229, 184, 105, 0.2);
+      box-shadow: inset 0 -1.5px 0 rgba(229, 184, 105, 0.72);
     }
 
-    .find-match-current {
-      background: rgba(245, 158, 11, 0.46);
-      color: #fff8eb;
-      border-radius: 2px;
-      box-shadow: inset 0 0 0 1px #fbbf24;
+    .code-highlight .find-match.is-match-start {
+      border-top-left-radius: 3px;
+      border-bottom-left-radius: 3px;
+    }
+
+    .code-highlight .find-match.is-match-end {
+      border-top-right-radius: 3px;
+      border-bottom-right-radius: 3px;
+    }
+
+    .code-highlight .find-match-current {
+      background: #fbbf24;
+      color: #091017;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.42);
     }
 
     textarea#code {
@@ -524,12 +596,13 @@
       z-index: 2;
       display: block;
       width: 100%;
-      min-height: 360px;
-      max-height: 440px;
+      min-height: 390px;
+      max-height: 520px;
       background: transparent;
       color: transparent;
       caret-color: var(--accent);
       overflow: auto;
+      overscroll-behavior: contain;
       resize: vertical;
       outline: none;
       -webkit-text-fill-color: transparent;
@@ -569,16 +642,35 @@
       white-space: nowrap;
     }
 
-    .spec-note {
+    .editor-footer {
       margin-top: 14px;
       padding-top: 12px;
       border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       font-size: 12.5px;
       color: var(--text-secondary);
-      line-height: 1.55;
+      line-height: 1.5;
     }
 
-    /* Right Output Stack */
+    .shortcut-line {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+    }
+
+    /* Output Stack */
     .output-stack {
       display: flex;
       flex-direction: column;
@@ -593,36 +685,34 @@
     }
 
     /* Input Buffer */
-    .selection-bar {
+    .selection-pill-inline {
       display: none;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-hairline);
+      gap: 10px;
+      min-width: 0;
       font-size: 12.5px;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
     }
 
-    .selection-bar.visible {
-      display: flex;
+    .selection-pill-inline.visible {
+      display: inline-flex;
     }
 
     .selection-summary {
       font-family: var(--font-mono);
+      font-size: 12px;
       color: var(--accent);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      max-width: 260px;
+      font-variant-numeric: tabular-nums;
     }
 
     .text-link-btn {
       border: none;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       padding: 2px 4px;
       cursor: pointer;
@@ -632,15 +722,21 @@
       text-underline-offset: 3px;
     }
 
-    .text-link-btn:hover {
+    .text-link-btn:hover:not(:disabled) {
       color: var(--text-primary);
+    }
+
+    .text-link-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      text-decoration: none;
     }
 
     .buffer-grid {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      max-height: 204px;
+      max-height: 200px;
       overflow-y: auto;
       padding: 12px;
       background: var(--bg-inset);
@@ -657,12 +753,11 @@
       min-width: 28px;
       padding: 4px 5px;
       background: #131b23;
-      border: 1px solid #222e3a;
+      border: 1px solid var(--border-hairline);
       border-radius: 5px;
       cursor: default;
       transition: border-color 140ms var(--ease-out),
-        background-color 140ms var(--ease-out),
-        transform 140ms var(--ease-out);
+        background-color 140ms var(--ease-out);
     }
 
     .buf-cell.is-clickable {
@@ -683,7 +778,7 @@
       background: var(--accent-soft);
       border-color: var(--accent);
       color: #e6fff9;
-      box-shadow: 0 0 0 1px rgba(88, 214, 189, 0.2);
+      box-shadow: 0 0 0 1px rgba(88, 214, 189, 0.25);
     }
 
     .buf-cell.is-highlighted .buf-idx {
@@ -703,13 +798,7 @@
       line-height: 1.15;
     }
 
-    /* Token Statistics Strip (Clean unboxed summary + proportional bar) */
-    .stats-section {
-      margin-bottom: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border-hairline);
-    }
-
+    /* Token Distribution Bar & Category Filters */
     .stats-bar {
       display: flex;
       height: 4px;
@@ -717,49 +806,19 @@
       border-radius: 2px;
       overflow: hidden;
       background: var(--bg-inset);
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       gap: 2px;
+    }
+
+    .stats-bar[hidden] {
+      display: none;
     }
 
     .stats-bar-seg {
       height: 100%;
-      min-width: 3px;
-      transition: opacity 150ms var(--ease-out);
+      min-width: 4px;
     }
 
-    .stats-list {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 14px;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-item {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 5px;
-      white-space: nowrap;
-    }
-
-    .stat-label {
-      font-weight: 500;
-    }
-
-    .stat-value {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .stat-sep {
-      color: var(--border-strong);
-      user-select: none;
-    }
-
-    /* Filter Segmented Tabs */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -795,9 +854,85 @@
       border-color: rgba(88, 214, 189, 0.3);
     }
 
+    .filter-tab.is-muted {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    /* Collapsible Category Visibility Drawer */
+    .category-drawer {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+    }
+
+    .category-drawer[hidden] {
+      display: none;
+    }
+
+    .category-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .category-drawer-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-out),
+        border-color 140ms var(--ease-out),
+        opacity 140ms var(--ease-out);
+    }
+
+    .cat-toggle-btn:hover {
+      border-color: var(--border-strong);
+      background: #1f2a36;
+    }
+
+    .cat-toggle-btn[aria-pressed="false"] {
+      opacity: 0.5;
+      background: transparent;
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .cat-toggle-check {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      width: 11px;
+      text-align: center;
+    }
+
+    .cat-toggle-btn[aria-pressed="false"] .cat-toggle-check {
+      color: var(--text-muted);
+    }
+
     /* Token Table */
     .table-wrap {
-      max-height: 390px;
+      max-height: 396px;
       overflow: auto;
       background: var(--bg-inset);
       border: 1px solid var(--border-hairline);
@@ -844,8 +979,12 @@
       transition: background-color 120ms var(--ease-out);
     }
 
+    tbody tr.token-row:nth-child(even) {
+      background: rgba(255, 255, 255, 0.012);
+    }
+
     tbody tr.token-row:hover {
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(255, 255, 255, 0.04);
     }
 
     tbody tr.token-row.selected {
@@ -862,7 +1001,7 @@
       font-variant-numeric: tabular-nums;
       color: var(--text-muted);
       text-align: right;
-      width: 58px;
+      width: 54px;
       white-space: nowrap;
     }
 
@@ -896,12 +1035,121 @@
       word-break: break-word;
     }
 
-    .val-preview {
-      display: inline-block;
-      color: #dce6ef;
+    /* Token Statistics */
+    .token-stats-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
     }
 
-    /* Empty & Skeleton Loading States */
+    .token-stats-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .token-stats-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .token-stats-total {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .token-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-out),
+        border-color 140ms var(--ease-out),
+        opacity 140ms var(--ease-out);
+    }
+
+    .stat-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .stat-row[aria-pressed="true"] {
+      background: #142624;
+      border-color: rgba(88, 214, 189, 0.28);
+    }
+
+    .stat-row.is-zero {
+      opacity: 0.48;
+      cursor: default;
+    }
+
+    .stat-row.is-zero:hover {
+      background: transparent;
+    }
+
+    .stat-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-row-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .stat-row-value {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stat-row-pct {
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    .stat-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--bg-inset);
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 200ms var(--ease-out);
+    }
+
+    /* Empty & Loading States */
     .empty-state {
       width: 100%;
       padding: 28px 16px;
@@ -949,21 +1197,16 @@
       }
     }
 
-    /* Responsive Breakpoints */
-    @media (max-width: 1024px) {
+    /* Responsive */
+    @media (max-width: 1040px) {
       .workspace {
         grid-template-columns: 1fr;
         padding: 20px 20px 40px;
       }
 
-      .code-highlight,
-      textarea#code,
-      .line-gutter {
-        max-height: 360px;
-      }
-
       textarea#code {
-        min-height: 260px;
+        min-height: 280px;
+        max-height: 380px;
       }
     }
 
@@ -973,10 +1216,6 @@
         flex-wrap: wrap;
         gap: 12px 16px;
         padding: 12px 16px;
-      }
-
-      .brand {
-        font-size: 17px;
       }
 
       .lang-tabs {
@@ -1016,13 +1255,8 @@
         gap: 8px 12px;
       }
 
-      .editor-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .editor-toolbar .panel-actions {
-        justify-content: flex-end;
+      .action-divider {
+        display: none;
       }
 
       .find-bar {
@@ -1034,13 +1268,27 @@
         min-width: 160px;
       }
 
+      .find-controls {
+        border-left: none;
+        padding-left: 0;
+        margin-left: auto;
+      }
+
       .find-btn {
         min-width: 36px;
         height: 34px;
       }
 
+      .selection-summary {
+        max-width: 180px;
+      }
+
       .val-cell {
         max-width: 160px;
+      }
+
+      .token-stats-grid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -1062,17 +1310,13 @@
   </header>
 
   <main class="workspace">
-    <!-- Left Zone: Code Editor -->
+    <!-- Left Zone: Source Code Editor -->
     <section class="panel" aria-labelledby="source-heading">
       <div class="panel-header">
         <div class="panel-title-group">
           <h1 id="source-heading" class="panel-title">01. Source Code</h1>
+          <span id="source-meta" class="meta-line">0 lines · 0 chars</span>
         </div>
-        <span id="source-meta" class="meta-line">0 lines · 0 chars</span>
-      </div>
-
-      <div class="editor-toolbar">
-        <span class="hint-text">Run analysis with <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> · Find with <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">F</kbd></span>
         <div class="panel-actions">
           <button type="button" id="clear-btn" class="btn-secondary">Clear</button>
           <button type="button" id="sample-btn" class="btn-secondary">Reset Sample</button>
@@ -1144,11 +1388,16 @@
       </div>
 
       <div class="editor-frame">
-        <div id="line-gutter" class="line-gutter" aria-hidden="true"></div>
+        <div id="line-gutter" class="line-gutter" aria-hidden="true">
+          <div id="line-gutter-viewport" class="line-gutter-viewport">
+            <div id="line-gutter-inner" class="line-gutter-inner"></div>
+          </div>
+        </div>
         <div class="editor-stage">
           <pre id="code-highlight" class="code-highlight" aria-hidden="true"><code id="code-highlight-content"></code></pre>
           <textarea
             id="code"
+            wrap="off"
             spellcheck="false"
             autocomplete="off"
             autocapitalize="off"
@@ -1163,7 +1412,12 @@
         <span id="error-message"></span>
       </div>
 
-      <div id="lang-notes" class="spec-note"></div>
+      <div class="editor-footer">
+        <div id="lang-notes"></div>
+        <div class="shortcut-line">
+          Shortcuts: <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd> run · <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">F</kbd> find · <kbd class="kbd">Esc</kbd> clear selection
+        </div>
+      </div>
     </section>
 
     <!-- Right Zone: Buffer & Token Stream -->
@@ -1172,13 +1426,12 @@
         <div class="panel-header">
           <div class="panel-title-group">
             <h2 id="buffer-heading" class="panel-title">02. Input Buffer</h2>
+            <span id="buffer-meta" class="meta-line">0 characters</span>
           </div>
-          <span id="buffer-meta" class="meta-line">0 characters</span>
-        </div>
-
-        <div id="selection-bar" class="selection-bar">
-          <span id="selection-summary" class="selection-summary"></span>
-          <button type="button" id="clear-selection-btn" class="text-link-btn">Clear selection</button>
+          <div id="selection-bar" class="selection-pill-inline">
+            <span id="selection-summary" class="selection-summary"></span>
+            <button type="button" id="clear-selection-btn" class="text-link-btn">Clear</button>
+          </div>
         </div>
 
         <div id="buffer" class="buffer-grid" aria-live="polite"></div>
@@ -1191,16 +1444,71 @@
             <span id="token-meta" class="meta-line">0 tokens</span>
           </div>
           <div class="panel-actions">
-            <button type="button" id="copy-btn" class="btn-secondary" disabled>Copy JSON</button>
-            <button type="button" id="export-btn" class="btn-secondary" disabled>Export</button>
+            <button
+              type="button"
+              id="toggle-categories-btn"
+              class="btn-secondary"
+              aria-expanded="false"
+              aria-controls="category-visibility-drawer"
+            >Categories</button>
+            <span class="action-divider" aria-hidden="true"></span>
+            <button
+              type="button"
+              id="copy-btn"
+              class="btn-secondary"
+              title="Copy all tokens as JSON"
+              disabled
+            >Copy JSON</button>
+            <button
+              type="button"
+              id="copy-table-btn"
+              class="btn-secondary"
+              title="Copy tokens as Type | Value | Line | Column table"
+              disabled
+            >Copy Table</button>
+            <span class="action-divider" aria-hidden="true"></span>
+            <button
+              type="button"
+              id="export-json-btn"
+              class="btn-secondary btn-icon-text"
+              title="Download token list as .json"
+              aria-label="Download token list as JSON"
+              disabled
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>.json</span>
+            </button>
+            <button
+              type="button"
+              id="export-csv-btn"
+              class="btn-secondary btn-icon-text"
+              title="Download token list as .csv"
+              aria-label="Download token list as CSV"
+              disabled
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>.csv</span>
+            </button>
           </div>
         </div>
 
-        <div id="stats-section" class="stats-section" hidden>
-          <div id="stats-bar" class="stats-bar" aria-hidden="true"></div>
-          <div id="stats-list" class="stats-list"></div>
+        <div id="category-visibility-drawer" class="category-drawer" hidden>
+          <div class="category-drawer-header">
+            <span>Toggle categories to show or hide in the table</span>
+            <button type="button" id="show-all-categories-btn" class="text-link-btn">Show all</button>
+          </div>
+          <div id="category-toggle-list" class="category-drawer-list" role="group" aria-label="Toggle token category visibility"></div>
         </div>
 
+        <div id="stats-bar" class="stats-bar" aria-hidden="true" hidden></div>
         <div id="filter-bar" class="filter-bar" role="group" aria-label="Filter tokens by category"></div>
 
         <div class="table-wrap">
@@ -1218,6 +1526,14 @@
             <tbody id="token-body"></tbody>
           </table>
         </div>
+
+        <div class="token-stats-section" aria-labelledby="stats-heading">
+          <div class="token-stats-header">
+            <h3 id="stats-heading" class="token-stats-title">Token Statistics</h3>
+            <span id="stats-total" class="token-stats-total">Total: 0 tokens</span>
+          </div>
+          <div id="stats-grid" class="token-stats-grid"></div>
+        </div>
       </section>
     </div>
   </main>
@@ -1233,7 +1549,7 @@ def factorial(n):
     if n <= 1:
         return 1
     return n * factorial(n - 1)`,
-          note: "Python rules: # line comments, triple-quoted and quoted strings, // floor division operator, and Python 3 keywords."
+          note: "Python rules: # line comments, triple-quoted and quoted strings, // floor division, and Python 3 keywords."
         },
         c: {
           code: `#include <stdio.h>
@@ -1274,7 +1590,7 @@ public:
         operator: { label: "Operators", color: "var(--cat-operator)" },
         delimiter: { label: "Delimiters", color: "var(--cat-delimiter)" },
         comment: { label: "Comments", color: "var(--cat-comment)" },
-        preprocessor: { label: "Directives", color: "var(--cat-preprocessor)" }
+        preprocessor: { label: "Preprocessor", color: "var(--cat-preprocessor)" }
       };
 
       const state = {
@@ -1284,10 +1600,15 @@ public:
         tokens: [],
         tokenRanges: [],
         activeCategory: "all",
+        hiddenCategories: new Set(),
+        categoryDrawerOpen: false,
         selectedTokenIndex: null,
+        activeLine: null,
+        findCurrentLine: null,
         errorLine: null,
         isLoading: false,
         requestId: 0,
+        scrollRafId: 0,
         findQuery: "",
         findCaseSensitive: false,
         findMatches: [],
@@ -1299,6 +1620,8 @@ public:
         codeHighlight: document.getElementById("code-highlight"),
         codeHighlightContent: document.getElementById("code-highlight-content"),
         lineGutter: document.getElementById("line-gutter"),
+        lineGutterViewport: document.getElementById("line-gutter-viewport"),
+        lineGutterInner: document.getElementById("line-gutter-inner"),
         findInput: document.getElementById("find-input"),
         findCount: document.getElementById("find-count"),
         findCaseBtn: document.getElementById("find-case-btn"),
@@ -1309,8 +1632,14 @@ public:
         runBtn: document.getElementById("run-btn"),
         clearBtn: document.getElementById("clear-btn"),
         sampleBtn: document.getElementById("sample-btn"),
+        toggleCategoriesBtn: document.getElementById("toggle-categories-btn"),
+        categoryDrawer: document.getElementById("category-visibility-drawer"),
+        categoryToggleList: document.getElementById("category-toggle-list"),
+        showAllCategoriesBtn: document.getElementById("show-all-categories-btn"),
         copyBtn: document.getElementById("copy-btn"),
-        exportBtn: document.getElementById("export-btn"),
+        copyTableBtn: document.getElementById("copy-table-btn"),
+        exportJsonBtn: document.getElementById("export-json-btn"),
+        exportCsvBtn: document.getElementById("export-csv-btn"),
         sourceMeta: document.getElementById("source-meta"),
         bufferMeta: document.getElementById("buffer-meta"),
         tokenMeta: document.getElementById("token-meta"),
@@ -1320,9 +1649,9 @@ public:
         selectionSummary: document.getElementById("selection-summary"),
         clearSelectionBtn: document.getElementById("clear-selection-btn"),
         buffer: document.getElementById("buffer"),
-        statsSection: document.getElementById("stats-section"),
         statsBar: document.getElementById("stats-bar"),
-        statsList: document.getElementById("stats-list"),
+        statsTotal: document.getElementById("stats-total"),
+        statsGrid: document.getElementById("stats-grid"),
         filterBar: document.getElementById("filter-bar"),
         tokenBody: document.getElementById("token-body"),
         errorBanner: document.getElementById("error-banner"),
@@ -1330,7 +1659,7 @@ public:
         langNotes: document.getElementById("lang-notes")
       };
 
-      /* ---------- Utility Helpers ---------- */
+      /* ---------- Utilities ---------- */
 
       function computeLineOffsetsUtf16(text) {
         const offsets = [0];
@@ -1376,6 +1705,11 @@ public:
         return { label: ch, ws: false, title: ch };
       }
 
+      function formatTokenValue(value) {
+        if (!value.includes("\n") && !value.includes("\t")) return value;
+        return value.replace(/\n/g, "↵\n").replace(/\t/g, "→");
+      }
+
       function parseErrorLine(message) {
         const match = typeof message === "string" ? message.match(/line\s+(\d+)/i) : null;
         return match ? Number(match[1]) : null;
@@ -1389,13 +1723,71 @@ public:
         return counts;
       }
 
-      /* ---------- Editor & Gutter Rendering ---------- */
-
-      function syncEditorScroll() {
-        dom.lineGutter.scrollTop = dom.code.scrollTop;
-        dom.codeHighlight.scrollTop = dom.code.scrollTop;
-        dom.codeHighlight.scrollLeft = dom.code.scrollLeft;
+      function getLineAtOffset(text, offset) {
+        if (!text || offset <= 0) return 1;
+        let line = 1;
+        const limit = Math.min(offset, text.length);
+        for (let i = 0; i < limit; i++) {
+          if (text.charCodeAt(i) === 10) line++;
+        }
+        return line;
       }
+
+      function getDisplayTokenData(text) {
+        if (!text || state.tokens.length === 0) {
+          return { tokens: [], ranges: [], isSynced: false };
+        }
+
+        if (text === state.sourceText) {
+          return { tokens: state.tokens, ranges: state.tokenRanges, isSynced: true };
+        }
+
+        const oldText = state.sourceText;
+        if (!oldText) {
+          return { tokens: [], ranges: [], isSynced: false };
+        }
+
+        const minLen = Math.min(oldText.length, text.length);
+        let prefix = 0;
+        while (prefix < minLen && oldText.charCodeAt(prefix) === text.charCodeAt(prefix)) {
+          prefix++;
+        }
+
+        let suffix = 0;
+        while (
+          suffix < minLen - prefix &&
+          oldText.charCodeAt(oldText.length - 1 - suffix) ===
+            text.charCodeAt(text.length - 1 - suffix)
+        ) {
+          suffix++;
+        }
+
+        const oldSuffixStart = oldText.length - suffix;
+        const delta = text.length - oldText.length;
+        const tokens = [];
+        const ranges = [];
+
+        for (let i = 0; i < state.tokens.length; i++) {
+          const r = state.tokenRanges[i];
+          if (!r) continue;
+          if (r.utf16End < prefix) {
+            tokens.push(state.tokens[i]);
+            ranges.push(r);
+          } else if (r.utf16Start > oldSuffixStart) {
+            tokens.push(state.tokens[i]);
+            ranges.push({
+              start: r.start,
+              end: r.end,
+              utf16Start: r.utf16Start + delta,
+              utf16End: r.utf16End + delta
+            });
+          }
+        }
+
+        return { tokens, ranges, isSynced: false };
+      }
+
+      /* ---------- Find Controller ---------- */
 
       function computeFindMatches(preserveCurrent = false) {
         const query = state.findQuery;
@@ -1404,7 +1796,9 @@ public:
         if (!query || !text) {
           state.findMatches = [];
           state.findCurrentIndex = -1;
+          state.findCurrentLine = null;
           updateFindControls();
+          updateGutterHighlights();
           return;
         }
 
@@ -1423,13 +1817,17 @@ public:
         state.findMatches = matches;
         if (matches.length === 0) {
           state.findCurrentIndex = -1;
+          state.findCurrentLine = null;
         } else if (preserveCurrent && state.findCurrentIndex >= 0) {
           state.findCurrentIndex = Math.min(state.findCurrentIndex, matches.length - 1);
+          state.findCurrentLine = getLineAtOffset(text, matches[state.findCurrentIndex].start);
         } else {
           state.findCurrentIndex = 0;
+          state.findCurrentLine = getLineAtOffset(text, matches[0].start);
         }
 
         updateFindControls();
+        updateGutterHighlights();
       }
 
       function updateFindControls() {
@@ -1453,31 +1851,34 @@ public:
         }
       }
 
-      function scrollToCurrentFindMatch() {
-        const currentEl = dom.codeHighlightContent.querySelector(".find-match-current");
-        if (!currentEl) return;
+      function scrollEditorToTarget(selector) {
+        const el = dom.codeHighlightContent.querySelector(selector);
+        if (!el) return;
 
-        const pad = 28;
-        const top = currentEl.offsetTop;
-        const bottom = top + currentEl.offsetHeight;
+        const top = el.offsetTop;
+        const bottom = top + el.offsetHeight;
         const viewTop = dom.code.scrollTop;
-        const viewBottom = viewTop + dom.code.clientHeight;
+        const viewHeight = dom.code.clientHeight;
+        const viewBottom = viewTop + viewHeight;
+        const padY = Math.min(56, Math.floor(viewHeight * 0.25));
 
-        if (top - pad < viewTop) {
-          dom.code.scrollTop = Math.max(0, top - pad);
-        } else if (bottom + pad > viewBottom) {
-          dom.code.scrollTop = bottom + pad - dom.code.clientHeight;
+        if (top < viewTop + padY || bottom > viewBottom - padY) {
+          const maxTop = Math.max(0, dom.code.scrollHeight - viewHeight);
+          dom.code.scrollTop = Math.max(0, Math.min(maxTop, top - Math.floor(viewHeight * 0.38)));
         }
 
-        const left = currentEl.offsetLeft;
-        const right = left + currentEl.offsetWidth;
+        const left = el.offsetLeft;
+        const right = left + el.offsetWidth;
         const viewLeft = dom.code.scrollLeft;
-        const viewRight = viewLeft + dom.code.clientWidth;
+        const viewWidth = dom.code.clientWidth;
+        const viewRight = viewLeft + viewWidth;
+        const padX = 48;
 
-        if (left - pad < viewLeft) {
-          dom.code.scrollLeft = Math.max(0, left - pad);
-        } else if (right + pad > viewRight) {
-          dom.code.scrollLeft = right + pad - dom.code.clientWidth;
+        if (left < viewLeft + padX) {
+          dom.code.scrollLeft = Math.max(0, left - padX);
+        } else if (right > viewRight - padX) {
+          const maxLeft = Math.max(0, dom.code.scrollWidth - viewWidth);
+          dom.code.scrollLeft = Math.max(0, Math.min(maxLeft, right + padX - viewWidth));
         }
 
         syncEditorScroll();
@@ -1493,20 +1894,82 @@ public:
           state.findCurrentIndex = (state.findCurrentIndex + delta + total) % total;
         }
 
+        const currentMatch = state.findMatches[state.findCurrentIndex];
+        state.findCurrentLine = currentMatch
+          ? getLineAtOffset(dom.code.value, currentMatch.start)
+          : null;
+
         updateFindControls();
+        updateGutterHighlights();
         renderCodeHighlight();
-        scrollToCurrentFindMatch();
+        scrollEditorToTarget(".find-match-current");
       }
 
       function clearFind(focusEditor = false) {
         state.findQuery = "";
         state.findMatches = [];
         state.findCurrentIndex = -1;
+        state.findCurrentLine = null;
         dom.findInput.value = "";
         updateFindControls();
+        updateGutterHighlights();
         renderCodeHighlight();
-        if (focusEditor) {
-          dom.code.focus();
+        if (focusEditor) dom.code.focus();
+      }
+
+      /* ---------- Editor & Highlight Overlay ---------- */
+
+      function syncEditorLayout() {
+        const w = dom.code.clientWidth;
+        const h = dom.code.clientHeight;
+        if (w > 0) {
+          dom.codeHighlight.style.width = `${w}px`;
+        }
+        if (h > 0) {
+          dom.codeHighlight.style.height = `${h}px`;
+          dom.lineGutterViewport.style.height = `${h}px`;
+        }
+      }
+
+      function syncEditorScroll() {
+        const scrollTop = dom.code.scrollTop;
+        const scrollLeft = dom.code.scrollLeft;
+        dom.lineGutterInner.style.transform = `translate3d(0, ${-scrollTop}px, 0)`;
+        dom.codeHighlightContent.style.transform = `translate3d(${-scrollLeft}px, ${-scrollTop}px, 0)`;
+      }
+
+      function scheduleScrollSync() {
+        syncEditorScroll();
+        if (state.scrollRafId) return;
+        state.scrollRafId = window.requestAnimationFrame(() => {
+          state.scrollRafId = 0;
+          syncEditorScroll();
+        });
+      }
+
+      function updateGutterHighlights() {
+        const nodes = dom.lineGutterInner.children;
+        for (let i = 0; i < nodes.length; i++) {
+          const lineNum = i + 1;
+          const el = nodes[i];
+          el.classList.toggle("is-active-line", state.activeLine === lineNum);
+          el.classList.toggle("is-find-line", state.findCurrentLine === lineNum);
+          el.classList.toggle("is-error-line", state.errorLine === lineNum);
+        }
+      }
+
+      function updateActiveLine() {
+        if (document.activeElement !== dom.code) {
+          if (state.activeLine !== null) {
+            state.activeLine = null;
+            updateGutterHighlights();
+          }
+          return;
+        }
+        const nextLine = getLineAtOffset(dom.code.value, dom.code.selectionStart || 0);
+        if (state.activeLine !== nextLine) {
+          state.activeLine = nextLine;
+          updateGutterHighlights();
         }
       }
 
@@ -1516,31 +1979,29 @@ public:
         target.innerHTML = "";
 
         if (!text) {
+          syncEditorLayout();
           syncEditorScroll();
           return;
         }
 
-        const isSyncedWithTokens = text === state.sourceText && state.tokens.length > 0;
-        const tokens = isSyncedWithTokens ? state.tokens : [];
-        const tokenRanges = isSyncedWithTokens ? state.tokenRanges : [];
+        const { tokens, ranges: tokenRanges, isSynced } = getDisplayTokenData(text);
         const matches = state.findMatches;
 
         if (tokens.length === 0 && matches.length === 0) {
           target.textContent = text.endsWith("\n") ? text + "\u200b" : text;
+          syncEditorLayout();
           syncEditorScroll();
           return;
         }
 
         const boundaries = new Set([0, text.length]);
-        for (let i = 0; i < tokenRanges.length; i++) {
-          const r = tokenRanges[i];
+        for (const r of tokenRanges) {
           if (r && r.utf16Start >= 0 && r.utf16End <= text.length && r.utf16Start < r.utf16End) {
             boundaries.add(r.utf16Start);
             boundaries.add(r.utf16End);
           }
         }
-        for (let i = 0; i < matches.length; i++) {
-          const m = matches[i];
+        for (const m of matches) {
           if (m && m.start >= 0 && m.end <= text.length && m.start < m.end) {
             boundaries.add(m.start);
             boundaries.add(m.end);
@@ -1587,12 +2048,15 @@ public:
             const classes = [];
             if (activeTokIdx !== -1) {
               classes.push("hl-token", `cat-${tokens[activeTokIdx].category}`);
-              if (state.selectedTokenIndex === activeTokIdx + 1) {
+              if (isSynced && state.selectedTokenIndex === activeTokIdx + 1) {
                 classes.push("is-selected");
               }
             }
             if (activeMatchIdx !== -1) {
+              const match = matches[activeMatchIdx];
               classes.push("find-match");
+              if (segStart === match.start) classes.push("is-match-start");
+              if (segEnd === match.end) classes.push("is-match-end");
               if (activeMatchIdx === state.findCurrentIndex) {
                 classes.push("find-match-current");
               }
@@ -1608,29 +2072,60 @@ public:
         }
 
         target.appendChild(frag);
+        syncEditorLayout();
         syncEditorScroll();
+      }
+
+      function updateSourceMeta() {
+        const text = dom.code.value;
+        const lines = text.length === 0 ? 0 : text.split("\n").length;
+        const charCount = Array.from(text).length;
+        const isStale = text.length > 0 && text !== state.sourceText && !state.isLoading;
+
+        dom.sourceMeta.innerHTML = "";
+        dom.sourceMeta.appendChild(
+          document.createTextNode(
+            `${lines} ${lines === 1 ? "line" : "lines"} · ${charCount} ${charCount === 1 ? "char" : "chars"}`
+          )
+        );
+        if (isStale) {
+          const staleNote = document.createElement("span");
+          staleNote.className = "is-stale";
+          staleNote.textContent = " · Modified";
+          dom.sourceMeta.appendChild(staleNote);
+        }
       }
 
       function updateEditorChrome() {
         const text = dom.code.value;
-        const lines = text.length === 0 ? 1 : text.split("\n").length;
-        const charCount = Array.from(text).length;
-        const lineCountDisplay = text.length === 0 ? 0 : lines;
+        const lineCount = text.length === 0 ? 1 : text.split("\n").length;
 
-        dom.sourceMeta.textContent =
-          `${lineCountDisplay} ${lineCountDisplay === 1 ? "line" : "lines"} · ${charCount} ${charCount === 1 ? "char" : "chars"}`;
+        updateSourceMeta();
 
-        const frag = document.createDocumentFragment();
-        for (let i = 1; i <= lines; i++) {
-          const span = document.createElement("span");
-          span.className = "line-num" + (state.errorLine === i ? " is-error-line" : "");
-          span.textContent = String(i);
-          frag.appendChild(span);
+        if (dom.lineGutterInner.childElementCount !== lineCount) {
+          const frag = document.createDocumentFragment();
+          for (let i = 1; i <= lineCount; i++) {
+            const span = document.createElement("span");
+            span.className = "line-num";
+            span.textContent = String(i);
+            frag.appendChild(span);
+          }
+          dom.lineGutterInner.innerHTML = "";
+          dom.lineGutterInner.appendChild(frag);
         }
-        dom.lineGutter.innerHTML = "";
-        dom.lineGutter.appendChild(frag);
+
+        state.activeLine =
+          document.activeElement === dom.code
+            ? getLineAtOffset(text, dom.code.selectionStart || 0)
+            : null;
+
         computeFindMatches(true);
         renderCodeHighlight();
+        updateGutterHighlights();
+        window.requestAnimationFrame(() => {
+          syncEditorLayout();
+          syncEditorScroll();
+        });
       }
 
       function setErrorState(message) {
@@ -1656,31 +2151,27 @@ public:
         dom.tokensPanel.setAttribute("aria-busy", String(loading));
 
         if (loading && state.buffer.length === 0 && state.tokens.length === 0) {
-          renderLoadingSkeletons();
+          dom.buffer.innerHTML = `
+            <div class="skeleton-stack" aria-hidden="true">
+              <div class="skeleton-line" style="width: 92%"></div>
+              <div class="skeleton-line" style="width: 76%"></div>
+            </div>
+          `;
+          dom.tokenBody.innerHTML = `
+            <tr>
+              <td colspan="6">
+                <div class="skeleton-stack" aria-hidden="true">
+                  <div class="skeleton-line" style="width: 96%"></div>
+                  <div class="skeleton-line" style="width: 84%"></div>
+                  <div class="skeleton-line" style="width: 89%"></div>
+                </div>
+              </td>
+            </tr>
+          `;
         }
       }
 
-      function renderLoadingSkeletons() {
-        dom.buffer.innerHTML = `
-          <div class="skeleton-stack" aria-hidden="true">
-            <div class="skeleton-line" style="width: 92%"></div>
-            <div class="skeleton-line" style="width: 76%"></div>
-          </div>
-        `;
-        dom.tokenBody.innerHTML = `
-          <tr>
-            <td colspan="6">
-              <div class="skeleton-stack" aria-hidden="true">
-                <div class="skeleton-line" style="width: 96%"></div>
-                <div class="skeleton-line" style="width: 84%"></div>
-                <div class="skeleton-line" style="width: 89%"></div>
-              </div>
-            </td>
-          </tr>
-        `;
-      }
-
-      /* ---------- Output Rendering ---------- */
+      /* ---------- Buffer & Token Stream Rendering ---------- */
 
       function renderSelectionBar() {
         if (state.selectedTokenIndex === null) {
@@ -1698,11 +2189,11 @@ public:
         }
 
         const endIdx = Math.max(range.start, range.end - 1);
-        const spanText = range.start === endIdx ? `index ${range.start}` : `indices ${range.start}–${endIdx}`;
+        const spanText = range.start === endIdx ? `#${range.start}` : `#${range.start}–${endIdx}`;
         const compactVal = tok.value.replace(/\n/g, "\\n");
-        const displayVal = compactVal.length > 28 ? compactVal.slice(0, 28) + "…" : compactVal;
+        const displayVal = compactVal.length > 22 ? compactVal.slice(0, 22) + "…" : compactVal;
 
-        dom.selectionSummary.textContent = `${tok.type} "${displayVal}" · ${spanText}`;
+        dom.selectionSummary.textContent = `${tok.type} "${displayVal}" (${spanText})`;
         dom.selectionBar.classList.add("visible");
       }
 
@@ -1715,9 +2206,7 @@ public:
         if (chars.length === 0) {
           const empty = document.createElement("div");
           empty.className = "empty-state";
-          const msg = document.createElement("span");
-          msg.textContent = "Input buffer is empty. Enter source code or load a sample.";
-          empty.appendChild(msg);
+          empty.textContent = "Input buffer is empty. Enter source code or load a sample.";
           dom.buffer.appendChild(empty);
           return;
         }
@@ -1727,7 +2216,6 @@ public:
             ? state.tokenRanges[state.selectedTokenIndex - 1] ?? null
             : null;
 
-        // Map character indices to token index for reverse click lookup
         const charToTokenIdx = new Int32Array(chars.length);
         for (let t = 0; t < state.tokenRanges.length; t++) {
           const r = state.tokenRanges[t];
@@ -1784,106 +2272,212 @@ public:
         }
       }
 
-      function renderStats() {
-        const tokens = state.tokens;
-        if (tokens.length === 0) {
-          dom.statsSection.hidden = true;
-          dom.statsBar.innerHTML = "";
-          dom.statsList.innerHTML = "";
-          return;
-        }
-
-        const counts = getCategoryCounts(tokens);
-        dom.statsSection.hidden = false;
-        dom.statsBar.innerHTML = "";
-        dom.statsList.innerHTML = "";
-
-        const entries = Object.entries(CATEGORY_META)
-          .filter(([key]) => key !== "all" && (counts[key] || 0) > 0);
-
-        const barFrag = document.createDocumentFragment();
-        const listFrag = document.createDocumentFragment();
-
-        entries.forEach(([key, meta], index) => {
-          const count = counts[key];
-          const pct = (count / tokens.length) * 100;
-
-          const seg = document.createElement("div");
-          seg.className = "stats-bar-seg";
-          seg.style.width = `${pct.toFixed(2)}%`;
-          seg.style.background = meta.color;
-          seg.title = `${meta.label}: ${count} (${Math.round(pct)}%)`;
-          barFrag.appendChild(seg);
-
-          if (index > 0) {
-            const sep = document.createElement("span");
-            sep.className = "stat-sep";
-            sep.setAttribute("aria-hidden", "true");
-            sep.textContent = "·";
-            listFrag.appendChild(sep);
-          }
-
-          const item = document.createElement("span");
-          item.className = "stat-item";
-
-          const label = document.createElement("span");
-          label.className = `stat-label cat-${key}`;
-          label.textContent = meta.label;
-
-          const val = document.createElement("span");
-          val.className = "stat-value";
-          val.textContent = String(count);
-
-          item.append(label, val);
-          listFrag.appendChild(item);
-        });
-
-        dom.statsBar.appendChild(barFrag);
-        dom.statsList.appendChild(listFrag);
-      }
-
-      function renderFilters() {
+      function renderStatsAndFilters() {
         const tokens = state.tokens;
         const counts = getCategoryCounts(tokens);
         counts.all = tokens.length;
 
-        dom.filterBar.innerHTML = "";
-        const frag = document.createDocumentFragment();
+        // Proportional category distribution bar
+        dom.statsBar.innerHTML = "";
+        if (tokens.length === 0) {
+          dom.statsBar.hidden = true;
+        } else {
+          dom.statsBar.hidden = false;
+          const barFrag = document.createDocumentFragment();
+          for (const [key, meta] of Object.entries(CATEGORY_META)) {
+            if (key === "all") continue;
+            const count = counts[key] || 0;
+            if (count === 0) continue;
+            const pct = (count / tokens.length) * 100;
+            const seg = document.createElement("div");
+            seg.className = "stats-bar-seg";
+            seg.style.width = `${pct.toFixed(2)}%`;
+            seg.style.background = meta.color;
+            seg.title = `${meta.label}: ${count} (${Math.round(pct)}%)`;
+            barFrag.appendChild(seg);
+          }
+          dom.statsBar.appendChild(barFrag);
+        }
 
+        // Combined category statistics + filter tabs
+        dom.filterBar.innerHTML = "";
+        const filterFrag = document.createDocumentFragment();
         for (const [key, meta] of Object.entries(CATEGORY_META)) {
           const count = counts[key] || 0;
           if (key !== "all" && count === 0) continue;
 
+          const isMuted = key !== "all" && state.hiddenCategories.has(key);
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "filter-tab";
+          btn.className = "filter-tab" + (isMuted ? " is-muted" : "");
           btn.setAttribute("aria-pressed", String(state.activeCategory === key));
           btn.textContent = `${meta.label} (${count})`;
           btn.addEventListener("click", () => {
+            if (key !== "all" && state.hiddenCategories.has(key)) {
+              state.hiddenCategories.delete(key);
+            }
             state.activeCategory = key;
             state.selectedTokenIndex = null;
-            renderFilters();
+            renderCodeHighlight();
+            renderCategoryVisibility();
+            renderStatsAndFilters();
+            renderTokens();
+            renderBuffer(false);
+          });
+          filterFrag.appendChild(btn);
+        }
+        dom.filterBar.appendChild(filterFrag);
+
+        // Detailed Token Statistics breakdown below the token table
+        const total = tokens.length;
+        dom.statsTotal.textContent = `Total: ${total} ${total === 1 ? "token" : "tokens"}`;
+        dom.statsGrid.innerHTML = "";
+        const statsFrag = document.createDocumentFragment();
+
+        for (const [key, meta] of Object.entries(CATEGORY_META)) {
+          if (key === "all") continue;
+          const count = counts[key] || 0;
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          const barWidth = total > 0 ? (count / total) * 100 : 0;
+
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "stat-row" + (count === 0 ? " is-zero" : "");
+          row.disabled = count === 0;
+          row.setAttribute("aria-pressed", String(state.activeCategory === key));
+          row.addEventListener("click", () => {
+            if (count === 0) return;
+            state.hiddenCategories.delete(key);
+            state.activeCategory = state.activeCategory === key ? "all" : key;
+            state.selectedTokenIndex = null;
+            renderCodeHighlight();
+            renderCategoryVisibility();
+            renderStatsAndFilters();
+            renderTokens();
+            renderBuffer(false);
+          });
+
+          const top = document.createElement("div");
+          top.className = "stat-row-top";
+
+          const label = document.createElement("span");
+          label.className = `stat-row-label cat-${key}`;
+          label.textContent = meta.label;
+
+          const val = document.createElement("span");
+          val.className = "stat-row-value";
+          val.textContent = String(count);
+
+          const pctSpan = document.createElement("span");
+          pctSpan.className = "stat-row-pct";
+          pctSpan.textContent = `${pct}%`;
+          val.appendChild(pctSpan);
+
+          top.append(label, val);
+
+          const track = document.createElement("div");
+          track.className = "stat-track";
+          const fill = document.createElement("div");
+          fill.className = "stat-fill";
+          fill.style.width = `${barWidth.toFixed(1)}%`;
+          fill.style.background = meta.color;
+          track.appendChild(fill);
+
+          row.append(top, track);
+          statsFrag.appendChild(row);
+        }
+
+        dom.statsGrid.appendChild(statsFrag);
+      }
+
+      function renderCategoryVisibility() {
+        const hiddenCount = state.hiddenCategories.size;
+        const totalCats = Object.keys(CATEGORY_META).length - 1;
+        const visibleCats = totalCats - hiddenCount;
+
+        dom.categoryDrawer.hidden = !state.categoryDrawerOpen;
+        dom.toggleCategoriesBtn.setAttribute("aria-expanded", String(state.categoryDrawerOpen));
+        dom.toggleCategoriesBtn.classList.toggle("is-active", state.categoryDrawerOpen || hiddenCount > 0);
+        dom.toggleCategoriesBtn.textContent =
+          hiddenCount > 0 ? `Categories (${visibleCats}/${totalCats})` : "Categories";
+
+        dom.showAllCategoriesBtn.disabled = hiddenCount === 0;
+
+        const counts = getCategoryCounts(state.tokens);
+        dom.categoryToggleList.innerHTML = "";
+        const frag = document.createDocumentFragment();
+
+        for (const [key, meta] of Object.entries(CATEGORY_META)) {
+          if (key === "all") continue;
+          const isVisible = !state.hiddenCategories.has(key);
+          const count = counts[key] || 0;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-toggle-btn";
+          btn.setAttribute("aria-pressed", String(isVisible));
+          btn.title = isVisible ? `Hide ${meta.label} tokens` : `Show ${meta.label} tokens`;
+
+          const check = document.createElement("span");
+          check.className = "cat-toggle-check";
+          check.setAttribute("aria-hidden", "true");
+          check.textContent = isVisible ? "✓" : "×";
+
+          const label = document.createElement("span");
+          label.className = isVisible ? `cat-${key}` : "";
+          label.textContent = count > 0 ? `${meta.label} (${count})` : meta.label;
+
+          btn.append(check, label);
+          btn.addEventListener("click", () => {
+            if (state.hiddenCategories.has(key)) {
+              state.hiddenCategories.delete(key);
+            } else {
+              state.hiddenCategories.add(key);
+              if (state.activeCategory === key) {
+                state.activeCategory = "all";
+              }
+              if (state.selectedTokenIndex !== null) {
+                const selectedTok = state.tokens[state.selectedTokenIndex - 1];
+                if (selectedTok && selectedTok.category === key) {
+                  state.selectedTokenIndex = null;
+                }
+              }
+            }
+            renderCodeHighlight();
+            renderCategoryVisibility();
+            renderStatsAndFilters();
             renderTokens();
             renderBuffer(false);
           });
           frag.appendChild(btn);
         }
 
-        dom.filterBar.appendChild(frag);
+        dom.categoryToggleList.appendChild(frag);
       }
 
       function renderTokens(scrollSelectedRow = false) {
         const tokens = state.tokens;
-        const visible =
-          state.activeCategory === "all"
-            ? tokens.map((tok, i) => ({ tok, idx: i + 1 }))
-            : tokens
-                .map((tok, i) => ({ tok, idx: i + 1 }))
-                .filter((entry) => entry.tok.category === state.activeCategory);
+        const visible = tokens
+          .map((tok, i) => ({ tok, idx: i + 1 }))
+          .filter(({ tok }) => {
+            if (state.hiddenCategories.has(tok.category)) return false;
+            if (state.activeCategory !== "all" && tok.category !== state.activeCategory) return false;
+            return true;
+          });
 
-        dom.tokenMeta.textContent = `${tokens.length} ${tokens.length === 1 ? "token" : "tokens"}`;
-        dom.copyBtn.disabled = tokens.length === 0;
-        dom.exportBtn.disabled = tokens.length === 0;
+        if (tokens.length === 0) {
+          dom.tokenMeta.textContent = "0 tokens";
+        } else if (visible.length !== tokens.length) {
+          dom.tokenMeta.textContent = `${visible.length} of ${tokens.length} tokens`;
+        } else {
+          dom.tokenMeta.textContent = `${tokens.length} ${tokens.length === 1 ? "token" : "tokens"}`;
+        }
+
+        const hasTokens = tokens.length > 0;
+        dom.copyBtn.disabled = !hasTokens;
+        dom.copyTableBtn.disabled = !hasTokens;
+        dom.exportJsonBtn.disabled = !hasTokens;
+        dom.exportCsvBtn.disabled = !hasTokens;
         dom.tokenBody.innerHTML = "";
 
         if (visible.length === 0) {
@@ -1910,19 +2504,24 @@ public:
               empty.appendChild(action);
             }
           } else {
-            msg.textContent = "No tokens match this category filter.";
+            msg.textContent =
+              state.hiddenCategories.size > 0
+                ? "Matching tokens are hidden by your category visibility toggles."
+                : "No tokens match this category filter.";
             empty.appendChild(msg);
 
-            const resetFilterBtn = document.createElement("button");
-            resetFilterBtn.type = "button";
-            resetFilterBtn.className = "btn-secondary";
-            resetFilterBtn.textContent = "Show All Tokens";
-            resetFilterBtn.addEventListener("click", () => {
+            const resetBtn = document.createElement("button");
+            resetBtn.type = "button";
+            resetBtn.className = "btn-secondary";
+            resetBtn.textContent = "Show All Tokens";
+            resetBtn.addEventListener("click", () => {
               state.activeCategory = "all";
-              renderFilters();
+              state.hiddenCategories.clear();
+              renderCategoryVisibility();
+              renderStatsAndFilters();
               renderTokens();
             });
-            empty.appendChild(resetFilterBtn);
+            empty.appendChild(resetBtn);
           }
 
           td.appendChild(empty);
@@ -1940,11 +2539,9 @@ public:
           tr.tabIndex = 0;
           tr.setAttribute("aria-selected", String(state.selectedTokenIndex === idx));
 
-          if (state.selectedTokenIndex === idx) {
-            selectedRowEl = tr;
-          }
+          if (state.selectedTokenIndex === idx) selectedRowEl = tr;
 
-          const handleSelect = () => selectToken(idx, true);
+          const handleSelect = () => selectToken(idx, true, true, false, true);
           tr.addEventListener("click", handleSelect);
           tr.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -1967,10 +2564,8 @@ public:
 
           const tdVal = document.createElement("td");
           tdVal.className = "val-cell";
-          const valSpan = document.createElement("span");
-          valSpan.className = "val-preview";
-          valSpan.textContent = tok.value;
-          tdVal.appendChild(valSpan);
+          tdVal.title = tok.value;
+          tdVal.textContent = formatTokenValue(tok.value);
 
           const tdLine = document.createElement("td");
           tdLine.className = "num-col";
@@ -1987,44 +2582,55 @@ public:
         dom.tokenBody.appendChild(frag);
 
         if (scrollSelectedRow && selectedRowEl) {
-          selectedRowEl.scrollIntoView({
-            block: "nearest",
-            behavior: "smooth"
-          });
+          selectedRowEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
       }
 
       function renderAllOutputs() {
+        updateSourceMeta();
         renderCodeHighlight();
-        renderStats();
-        renderFilters();
+        renderCategoryVisibility();
+        renderStatsAndFilters();
         renderTokens(false);
         renderBuffer(false);
       }
 
-      /* ---------- Interaction & Actions ---------- */
+      /* ---------- Actions & API ---------- */
 
-      function selectToken(idx, toggle = true, scrollBuffer = true, scrollTable = false) {
+      function selectToken(idx, toggle = true, scrollBuffer = true, scrollTable = false, scrollEditor = true) {
         if (toggle && state.selectedTokenIndex === idx) {
           state.selectedTokenIndex = null;
         } else {
           state.selectedTokenIndex = idx;
           const tok = state.tokens[idx - 1];
-          if (tok && state.activeCategory !== "all" && tok.category !== state.activeCategory) {
-            state.activeCategory = "all";
-            renderFilters();
+          if (tok) {
+            let changedVisibility = false;
+            if (state.hiddenCategories.has(tok.category)) {
+              state.hiddenCategories.delete(tok.category);
+              changedVisibility = true;
+            }
+            if (state.activeCategory !== "all" && tok.category !== state.activeCategory) {
+              state.activeCategory = "all";
+              changedVisibility = true;
+            }
+            if (changedVisibility) {
+              renderCategoryVisibility();
+              renderStatsAndFilters();
+            }
           }
         }
         renderCodeHighlight();
         renderTokens(scrollTable);
         renderBuffer(scrollBuffer);
+        if (scrollEditor && state.selectedTokenIndex !== null) {
+          scrollEditorToTarget(".hl-token.is-selected");
+        }
       }
 
       async function runLexer() {
         const code = dom.code.value;
         const currentRequest = ++state.requestId;
         state.selectedTokenIndex = null;
-        updateEditorChrome();
 
         if (code.length === 0) {
           state.sourceText = "";
@@ -2038,6 +2644,7 @@ public:
         }
 
         setLoadingState(true);
+        updateEditorChrome();
 
         try {
           const res = await fetch("/run", {
@@ -2054,11 +2661,7 @@ public:
           state.tokens = Array.isArray(data.tokens) ? data.tokens : [];
           state.tokenRanges = computeTokenRanges(code, state.tokens);
 
-          if (!res.ok || data.error) {
-            setErrorState(data.error || "Failed to lex source code.");
-          } else {
-            setErrorState(null);
-          }
+          setErrorState(!res.ok || data.error ? data.error || "Failed to lex source code." : null);
 
           if (
             state.activeCategory !== "all" &&
@@ -2075,6 +2678,7 @@ public:
         } finally {
           if (currentRequest === state.requestId) {
             setLoadingState(false);
+            updateSourceMeta();
           }
         }
       }
@@ -2086,9 +2690,7 @@ public:
           tab.setAttribute("aria-selected", String(tab.dataset.lang === lang));
         });
         dom.langNotes.textContent = SAMPLES[lang].note;
-        if (loadSample) {
-          dom.code.value = SAMPLES[lang].code;
-        }
+        if (loadSample) dom.code.value = SAMPLES[lang].code;
         state.activeCategory = "all";
         runLexer();
       }
@@ -2106,36 +2708,137 @@ public:
         dom.code.focus();
       }
 
+      const buttonConfirmTimers = new WeakMap();
+
+      function flashButtonConfirmation(button, confirmLabel, defaultLabel) {
+        const existingTimer = buttonConfirmTimers.get(button);
+        if (existingTimer) window.clearTimeout(existingTimer);
+
+        button.textContent = confirmLabel;
+        button.classList.add("is-confirmed");
+
+        const timer = window.setTimeout(() => {
+          button.textContent = defaultLabel;
+          button.classList.remove("is-confirmed");
+          buttonConfirmTimers.delete(button);
+        }, 1600);
+        buttonConfirmTimers.set(button, timer);
+      }
+
+      async function copyTextToClipboard(payload) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(payload);
+          return;
+        }
+        const temp = document.createElement("textarea");
+        temp.value = payload;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+      }
+
+      function triggerFileDownload(content, mimeType, filename) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function formatTableCellValue(value) {
+        return String(value ?? "")
+          .replace(/\r\n|\r|\n/g, "\\n")
+          .replace(/\t/g, "\\t")
+          .replace(/\|/g, "\\|");
+      }
+
+      function buildTokensTable(tokens) {
+        const rows = tokens.map((tok) => ({
+          type: String(tok.type ?? ""),
+          value: formatTableCellValue(tok.value),
+          line: String(tok.line ?? ""),
+          column: String(tok.column ?? "")
+        }));
+
+        const widths = {
+          type: Math.max(4, ...rows.map((r) => r.type.length)),
+          value: Math.max(5, ...rows.map((r) => r.value.length)),
+          line: Math.max(4, ...rows.map((r) => r.line.length)),
+          column: Math.max(6, ...rows.map((r) => r.column.length))
+        };
+
+        const formatRow = (t, v, l, c, rightAlignNums) =>
+          `${t.padEnd(widths.type)} | ${v.padEnd(widths.value)} | ${
+            rightAlignNums ? l.padStart(widths.line) : l.padEnd(widths.line)
+          } | ${rightAlignNums ? c.padStart(widths.column) : c.padEnd(widths.column)}`;
+
+        const header = formatRow("Type", "Value", "Line", "Column", false);
+        const divider = [
+          "-".repeat(widths.type),
+          "-".repeat(widths.value),
+          "-".repeat(widths.line),
+          "-".repeat(widths.column)
+        ].join(" | ");
+
+        const body = rows.map((r) => formatRow(r.type, r.value, r.line, r.column, true));
+        return [header, divider, ...body].join("\n");
+      }
+
+      function escapeCsvCell(raw) {
+        const str = String(raw ?? "");
+        if (/[",\r\n]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      }
+
+      function buildTokensCsv(tokens) {
+        const header = "Index,Type,Category,Value,Line,Column";
+        const rows = tokens.map((tok, i) =>
+          [
+            i + 1,
+            escapeCsvCell(tok.type),
+            escapeCsvCell(tok.category),
+            escapeCsvCell(tok.value),
+            tok.line,
+            tok.column
+          ].join(",")
+        );
+        return "\uFEFF" + [header, ...rows].join("\r\n");
+      }
+
       async function copyTokensJson() {
         if (state.tokens.length === 0) return;
         const payload = JSON.stringify(state.tokens, null, 2);
 
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(payload);
-          } else {
-            const temp = document.createElement("textarea");
-            temp.value = payload;
-            temp.style.position = "fixed";
-            temp.style.opacity = "0";
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand("copy");
-            document.body.removeChild(temp);
-          }
-
-          dom.copyBtn.textContent = "Copied";
-          dom.copyBtn.classList.add("is-confirmed");
-          window.setTimeout(() => {
-            dom.copyBtn.textContent = "Copy JSON";
-            dom.copyBtn.classList.remove("is-confirmed");
-          }, 1600);
+          await copyTextToClipboard(payload);
+          flashButtonConfirmation(dom.copyBtn, "Copied", "Copy JSON");
         } catch {
-          setErrorState("Unable to copy tokens to clipboard.");
+          setErrorState("Unable to copy JSON tokens to clipboard.");
         }
       }
 
-      function exportTokensJson() {
+      async function copyTokensTable() {
+        if (state.tokens.length === 0) return;
+        const payload = buildTokensTable(state.tokens);
+
+        try {
+          await copyTextToClipboard(payload);
+          flashButtonConfirmation(dom.copyTableBtn, "Copied", "Copy Table");
+        } catch {
+          setErrorState("Unable to copy token table to clipboard.");
+        }
+      }
+
+      function downloadTokensJson() {
         if (state.tokens.length === 0) return;
         const payload = JSON.stringify(
           {
@@ -2147,32 +2850,17 @@ public:
           null,
           2
         );
-        const blob = new Blob([payload], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `tokens-${state.language}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        triggerFileDownload(payload, "application/json", `tokens-${state.language}.json`);
+      }
+
+      function downloadTokensCsv() {
+        if (state.tokens.length === 0) return;
+        const payload = buildTokensCsv(state.tokens);
+        triggerFileDownload(payload, "text/csv;charset=utf-8;", `tokens-${state.language}.csv`);
       }
 
       function handleEditorKeydown(e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-          e.preventDefault();
-          runLexer();
-          return;
-        }
-
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
-          e.preventDefault();
-          dom.findInput.focus();
-          dom.findInput.select();
-          return;
-        }
-
-        if (e.key === "Tab") {
+        if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           const start = dom.code.selectionStart;
           const end = dom.code.selectionEnd;
@@ -2195,18 +2883,30 @@ public:
       dom.runBtn.addEventListener("click", runLexer);
       dom.clearBtn.addEventListener("click", clearEditor);
       dom.sampleBtn.addEventListener("click", () => selectLanguage(state.language, true));
+      dom.toggleCategoriesBtn.addEventListener("click", () => {
+        state.categoryDrawerOpen = !state.categoryDrawerOpen;
+        renderCategoryVisibility();
+      });
+      dom.showAllCategoriesBtn.addEventListener("click", () => {
+        state.hiddenCategories.clear();
+        renderCategoryVisibility();
+        renderStatsAndFilters();
+        renderTokens();
+      });
       dom.copyBtn.addEventListener("click", copyTokensJson);
-      dom.exportBtn.addEventListener("click", exportTokensJson);
+      dom.copyTableBtn.addEventListener("click", copyTokensTable);
+      dom.exportJsonBtn.addEventListener("click", downloadTokensJson);
+      dom.exportCsvBtn.addEventListener("click", downloadTokensCsv);
 
       dom.findInput.addEventListener("input", () => {
         state.findQuery = dom.findInput.value;
         computeFindMatches(false);
         renderCodeHighlight();
-        scrollToCurrentFindMatch();
+        scrollEditorToTarget(".find-match-current");
       });
 
       dom.findInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
           e.preventDefault();
           stepFindMatch(e.shiftKey ? -1 : 1);
         } else if (e.key === "Escape") {
@@ -2219,7 +2919,7 @@ public:
         state.findCaseSensitive = !state.findCaseSensitive;
         computeFindMatches(false);
         renderCodeHighlight();
-        scrollToCurrentFindMatch();
+        scrollEditorToTarget(".find-match-current");
         dom.findInput.focus();
       });
 
@@ -2239,35 +2939,86 @@ public:
         if (!cell) return;
         const idx = Number(cell.dataset.tokenIdx);
         if (Number.isFinite(idx) && idx > 0) {
-          selectToken(idx, true, false, true);
+          selectToken(idx, true, false, true, true);
         }
       });
 
       dom.code.addEventListener("input", updateEditorChrome);
-      dom.code.addEventListener("scroll", syncEditorScroll);
+      dom.code.addEventListener("scroll", scheduleScrollSync, { passive: true });
       dom.code.addEventListener("keydown", handleEditorKeydown);
+      dom.code.addEventListener("keyup", updateActiveLine);
+      dom.code.addEventListener("mouseup", updateActiveLine);
+      dom.code.addEventListener("focus", updateActiveLine);
+      dom.code.addEventListener("blur", updateActiveLine);
 
-      document.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape") return;
-        if (document.activeElement === dom.findInput) {
-          clearFind(true);
-        } else if (state.selectedTokenIndex !== null) {
-          state.selectedTokenIndex = null;
-          renderCodeHighlight();
-          renderTokens(false);
-          renderBuffer(false);
-        } else if (state.findQuery) {
-          clearFind(false);
-        }
+      dom.lineGutter.addEventListener(
+        "wheel",
+        (e) => {
+          if (e.deltaY === 0 && e.deltaX === 0) return;
+          e.preventDefault();
+          dom.code.scrollTop += e.deltaY;
+          dom.code.scrollLeft += e.deltaX;
+          scheduleScrollSync();
+        },
+        { passive: false }
+      );
+
+      document.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.isComposing) return;
+
+          const isEnterKey =
+            e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter";
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && isEnterKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) {
+              runLexer();
+            }
+            return;
+          }
+
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") {
+            e.preventDefault();
+            dom.findInput.focus();
+            dom.findInput.select();
+            return;
+          }
+
+          if (e.key !== "Escape") return;
+          if (document.activeElement === dom.findInput) {
+            clearFind(true);
+          } else if (state.selectedTokenIndex !== null) {
+            state.selectedTokenIndex = null;
+            renderCodeHighlight();
+            renderTokens(false);
+            renderBuffer(false);
+          } else if (state.findQuery) {
+            clearFind(false);
+          }
+        },
+        { capture: true }
+      );
+
+      window.addEventListener("resize", () => {
+        syncEditorLayout();
+        syncEditorScroll();
       });
 
       if (typeof ResizeObserver !== "undefined") {
         const ro = new ResizeObserver(() => {
-          dom.lineGutter.style.height = `${dom.code.clientHeight}px`;
-          dom.codeHighlight.style.width = `${dom.code.clientWidth}px`;
-          dom.codeHighlight.style.height = `${dom.code.clientHeight}px`;
+          syncEditorLayout();
+          syncEditorScroll();
         });
         ro.observe(dom.code);
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          syncEditorLayout();
+          syncEditorScroll();
+        });
       }
 
       // Initialize playground
