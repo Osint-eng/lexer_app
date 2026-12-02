@@ -1415,6 +1415,26 @@
       max-width: 100%;
     }
 
+    .ast-diagram-node.is-ast-match {
+      border-color: rgba(229, 184, 105, 0.85);
+      box-shadow: 0 0 0 2px rgba(229, 184, 105, 0.24);
+      z-index: 2;
+    }
+
+    .ast-diagram-node.is-ast-match-current {
+      border-color: #fbbf24;
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.34), 0 6px 18px rgba(0, 0, 0, 0.44);
+      z-index: 4;
+    }
+
+    .ast-text-match {
+      background: rgba(251, 191, 36, 0.32);
+      color: #fef3c7;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+
     .ast-diagram-parent-badge {
       position: absolute;
       top: -9px;
@@ -1472,6 +1492,17 @@
     .ast-row.is-trace-parent {
       background: rgba(88, 214, 189, 0.065);
       border-color: rgba(88, 214, 189, 0.24);
+    }
+
+    .ast-row.is-ast-match {
+      background: rgba(229, 184, 105, 0.11);
+      border-color: rgba(229, 184, 105, 0.38);
+    }
+
+    .ast-row.is-ast-match-current {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: #fbbf24;
+      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.42);
     }
 
     .ast-row:focus-visible {
@@ -1986,6 +2017,70 @@
           </div>
         </div>
 
+        <div class="find-bar ast-find-bar" role="search" aria-label="Search AST nodes">
+          <div class="find-input-wrap">
+            <svg class="find-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="ast-find-input"
+              placeholder="Find AST node by type or content..."
+              aria-label="Find AST node by type or content"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span id="ast-find-count" class="find-count" aria-live="polite"></span>
+          </div>
+          <div class="find-controls">
+            <button
+              type="button"
+              id="ast-find-case-btn"
+              class="find-btn"
+              aria-pressed="false"
+              title="Match Case (Case Sensitive)"
+            >Aa</button>
+            <button
+              type="button"
+              id="ast-find-prev-btn"
+              class="find-btn"
+              aria-label="Previous AST match"
+              title="Previous AST match (Shift+Enter)"
+              disabled
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="ast-find-next-btn"
+              class="find-btn"
+              aria-label="Next AST match"
+              title="Next AST match (Enter)"
+              disabled
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="ast-find-clear-btn"
+              class="find-btn"
+              aria-label="Clear AST search"
+              title="Clear AST search (Escape)"
+              disabled
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
         <div id="ast-error-banner" class="ast-error-banner" role="alert">
           <span class="error-label">Parse Error:</span>
           <span id="ast-error-message"></span>
@@ -2079,7 +2174,12 @@ public:
         findQuery: "",
         findCaseSensitive: false,
         findMatches: [],
-        findCurrentIndex: -1
+        findCurrentIndex: -1,
+        astFindQuery: "",
+        astFindCaseSensitive: false,
+        astFindMatches: [],
+        astFindMatchSet: new Set(),
+        astFindCurrentIndex: -1
       };
 
       const dom = {
@@ -2133,6 +2233,12 @@ public:
         astExpandBtn: document.getElementById("ast-expand-btn"),
         astCollapseBtn: document.getElementById("ast-collapse-btn"),
         astCopyBtn: document.getElementById("ast-copy-btn"),
+        astFindInput: document.getElementById("ast-find-input"),
+        astFindCount: document.getElementById("ast-find-count"),
+        astFindCaseBtn: document.getElementById("ast-find-case-btn"),
+        astFindPrevBtn: document.getElementById("ast-find-prev-btn"),
+        astFindNextBtn: document.getElementById("ast-find-next-btn"),
+        astFindClearBtn: document.getElementById("ast-find-clear-btn"),
         astErrorBanner: document.getElementById("ast-error-banner"),
         astErrorMessage: document.getElementById("ast-error-message"),
         astTree: document.getElementById("ast-tree"),
@@ -3441,12 +3547,161 @@ public:
         }
       }
 
+      function appendHighlightedAstText(el, text) {
+        const rawQuery = state.astFindQuery.trim();
+        if (!rawQuery || !text) {
+          el.textContent = text;
+          return;
+        }
+        const hay = state.astFindCaseSensitive ? text : text.toLowerCase();
+        const needle = state.astFindCaseSensitive ? rawQuery : rawQuery.toLowerCase();
+        let pos = 0;
+        let idx = hay.indexOf(needle, pos);
+        if (idx === -1) {
+          el.textContent = text;
+          return;
+        }
+        while (idx !== -1) {
+          if (idx > pos) {
+            el.appendChild(document.createTextNode(text.slice(pos, idx)));
+          }
+          const mark = document.createElement("mark");
+          mark.className = "ast-text-match";
+          mark.textContent = text.slice(idx, idx + needle.length);
+          el.appendChild(mark);
+          pos = idx + needle.length;
+          idx = hay.indexOf(needle, pos);
+        }
+        if (pos < text.length) {
+          el.appendChild(document.createTextNode(text.slice(pos)));
+        }
+      }
+
+      function getAstNodeSearchText(node) {
+        const { summary } = describeAstNode(node);
+        const box = getDiagramBoxMeta(node);
+        const parts = [
+          node.type,
+          summary,
+          box.title,
+          box.sub,
+          node.name,
+          node.operator,
+          node.raw,
+          node.directive,
+          node.value != null && typeof node.value !== "object" ? String(node.value) : "",
+          node.dataType,
+          node.returnType,
+          node.className,
+          node.property,
+          node.path
+        ].filter(Boolean);
+        return parts.join(" ");
+      }
+
+      function computeAstFindMatches(preserveCurrent = false) {
+        const rawQuery = state.astFindQuery.trim();
+        if (!rawQuery || !state.ast) {
+          state.astFindMatches = [];
+          state.astFindMatchSet = new Set();
+          state.astFindCurrentIndex = -1;
+          updateAstFindControls();
+          return;
+        }
+
+        const needle = state.astFindCaseSensitive ? rawQuery : rawQuery.toLowerCase();
+        const matches = [];
+
+        function walk(node, path) {
+          if (!node) return;
+          const hay = getAstNodeSearchText(node);
+          const normHay = state.astFindCaseSensitive ? hay : hay.toLowerCase();
+          if (normHay.includes(needle)) {
+            matches.push(path);
+          }
+          const { children } = describeAstNode(node);
+          children.forEach((child, i) => walk(child.node, `${path}.${i}`));
+        }
+
+        walk(state.ast, "0");
+
+        state.astFindMatches = matches;
+        state.astFindMatchSet = new Set(matches);
+
+        if (matches.length === 0) {
+          state.astFindCurrentIndex = -1;
+        } else if (preserveCurrent && state.astFindCurrentIndex >= 0) {
+          state.astFindCurrentIndex = Math.min(state.astFindCurrentIndex, matches.length - 1);
+        } else {
+          state.astFindCurrentIndex = 0;
+        }
+
+        if (state.astFindCurrentIndex >= 0) {
+          expandAstAncestors(matches[state.astFindCurrentIndex]);
+        }
+
+        updateAstFindControls();
+      }
+
+      function updateAstFindControls() {
+        const hasQuery = state.astFindQuery.length > 0;
+        const hasTrimmed = state.astFindQuery.trim().length > 0;
+        const total = state.astFindMatches.length;
+
+        dom.astFindClearBtn.disabled = !hasQuery;
+        dom.astFindPrevBtn.disabled = total === 0;
+        dom.astFindNextBtn.disabled = total === 0;
+        dom.astFindCaseBtn.setAttribute("aria-pressed", String(state.astFindCaseSensitive));
+
+        if (!hasTrimmed) {
+          dom.astFindCount.textContent = "";
+          dom.astFindCount.classList.remove("is-empty");
+        } else if (total === 0) {
+          dom.astFindCount.textContent = "0 matches";
+          dom.astFindCount.classList.add("is-empty");
+        } else {
+          dom.astFindCount.textContent = `${state.astFindCurrentIndex + 1} / ${total}`;
+          dom.astFindCount.classList.remove("is-empty");
+        }
+      }
+
+      function stepAstFindMatch(delta) {
+        const total = state.astFindMatches.length;
+        if (total === 0) return;
+
+        if (state.astFindCurrentIndex < 0) {
+          state.astFindCurrentIndex = delta >= 0 ? 0 : total - 1;
+        } else {
+          state.astFindCurrentIndex = (state.astFindCurrentIndex + delta + total) % total;
+        }
+
+        const currentPath = state.astFindMatches[state.astFindCurrentIndex];
+        expandAstAncestors(currentPath);
+        updateAstFindControls();
+        renderAst("search");
+      }
+
+      function clearAstFind(focusInput = false) {
+        state.astFindQuery = "";
+        state.astFindMatches = [];
+        state.astFindMatchSet = new Set();
+        state.astFindCurrentIndex = -1;
+        dom.astFindInput.value = "";
+        updateAstFindControls();
+        renderAst(false);
+        if (focusInput) dom.astFindInput.focus();
+      }
+
       function buildAstNodeElement(node, role, path, depth) {
         const { summary, children } = describeAstNode(node);
         const hasChildren = children.length > 0;
         const isCollapsed = hasChildren && state.collapsedAstPaths.has(path);
         const isSelected = state.selectedAstPath === path;
         const isTraceParent = !isSelected && state.traceParentAstPath === path;
+        const isAstMatch = state.astFindMatchSet.has(path);
+        const isAstCurrentMatch =
+          state.astFindCurrentIndex >= 0 &&
+          state.astFindMatches[state.astFindCurrentIndex] === path;
 
         const branch = document.createElement("div");
         branch.className = "ast-branch";
@@ -3455,7 +3710,9 @@ public:
         row.className =
           "ast-row" +
           (isSelected ? " selected is-selected" : "") +
-          (isTraceParent ? " is-trace-parent" : "");
+          (isTraceParent ? " is-trace-parent" : "") +
+          (isAstMatch ? " is-ast-match" : "") +
+          (isAstCurrentMatch ? " is-ast-match-current" : "");
         row.tabIndex = 0;
         row.setAttribute("role", "treeitem");
         row.setAttribute("aria-level", String(depth + 1));
@@ -3502,14 +3759,14 @@ public:
 
         const typeBadge = document.createElement("span");
         typeBadge.className = `ast-type ${getAstNodeKindClass(node.type)}`;
-        typeBadge.textContent = node.type;
+        appendHighlightedAstText(typeBadge, node.type);
         row.appendChild(typeBadge);
 
         if (summary) {
           const summarySpan = document.createElement("span");
           summarySpan.className = "ast-summary";
           summarySpan.title = summary;
-          summarySpan.textContent = summary;
+          appendHighlightedAstText(summarySpan, summary);
           row.appendChild(summarySpan);
         }
 
@@ -3993,13 +4250,19 @@ public:
         for (const item of allNodes) {
           const isSelected = state.selectedAstPath === item.path;
           const isTraceParent = !isSelected && state.traceParentAstPath === item.path;
+          const isAstMatch = state.astFindMatchSet.has(item.path);
+          const isAstCurrentMatch =
+            state.astFindCurrentIndex >= 0 &&
+            state.astFindMatches[state.astFindCurrentIndex] === item.path;
 
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className =
             `ast-diagram-node ${item.boxClass}` +
             (isSelected ? " selected is-selected" : "") +
-            (isTraceParent ? " is-trace-parent" : "");
+            (isTraceParent ? " is-trace-parent" : "") +
+            (isAstMatch ? " is-ast-match" : "") +
+            (isAstCurrentMatch ? " is-ast-match-current" : "");
           btn.style.left = `${(item.cx - item.w / 2).toFixed(1)}px`;
           btn.style.top = `${item.y.toFixed(1)}px`;
           btn.style.width = `${item.w}px`;
@@ -4015,13 +4278,13 @@ public:
 
           const titleEl = document.createElement("span");
           titleEl.className = "ast-diagram-title";
-          titleEl.textContent = item.title;
+          appendHighlightedAstText(titleEl, item.title);
           btn.appendChild(titleEl);
 
           if (item.sub) {
             const subEl = document.createElement("span");
             subEl.className = "ast-diagram-sub";
-            subEl.textContent = item.sub;
+            appendHighlightedAstText(subEl, item.sub);
             btn.appendChild(subEl);
           }
 
@@ -4042,15 +4305,21 @@ public:
         dom.astZoomFitBtn.textContent =
           state.astZoom === null ? "Fit" : `${Math.round(zoom * 100)}%`;
 
-        if (scrollToSelected && state.selectedAstPath) {
+        const scrollMode = scrollToSelected === "search" ? "search" : scrollToSelected ? "selected" : null;
+        if (scrollMode === "selected" && state.selectedAstPath) {
           const selectedEl = dom.astTree.querySelector(".ast-diagram-node.is-selected");
           if (selectedEl) {
             selectedEl.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
           }
+        } else if (scrollMode === "search") {
+          const matchEl = dom.astTree.querySelector(".ast-diagram-node.is-ast-match-current");
+          if (matchEl) {
+            matchEl.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+          }
         }
       }
 
-      function renderAst(scrollToSelected = false) {
+      function renderAst(scrollTarget = false) {
         const hasAst = state.ast !== null;
         const isDiagram = state.astViewMode === "diagram";
         const expandableCount = hasAst ? collectExpandableAstPaths(state.ast).length : 0;
@@ -4120,16 +4389,22 @@ public:
         dom.astMeta.textContent = `${totalNodes} ${totalNodes === 1 ? "node" : "nodes"} · ${langDisplay}`;
 
         if (isDiagram) {
-          renderAstDiagram(scrollToSelected);
+          renderAstDiagram(scrollTarget);
           return;
         }
 
         dom.astTree.appendChild(buildAstNodeElement(state.ast, "", "0", 0));
 
-        if (scrollToSelected && state.selectedAstPath) {
+        const scrollMode = scrollTarget === "search" ? "search" : scrollTarget ? "selected" : null;
+        if (scrollMode === "selected" && state.selectedAstPath) {
           const selectedEl = dom.astTree.querySelector(".ast-row.is-selected");
           if (selectedEl) {
             selectedEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        } else if (scrollMode === "search") {
+          const matchEl = dom.astTree.querySelector(".ast-row.is-ast-match-current");
+          if (matchEl) {
+            matchEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
           }
         }
       }
@@ -4311,6 +4586,7 @@ public:
           state.parserSupported = true;
           state.parseError = null;
           state.activeCategory = "all";
+          computeAstFindMatches(false);
           setErrorState(null);
           renderAllOutputs();
           return;
@@ -4340,6 +4616,7 @@ public:
               : true;
           state.parseError = typeof data.parseError === "string" ? data.parseError : null;
           state.collapsedAstPaths.clear();
+          computeAstFindMatches(false);
 
           setErrorState(!res.ok || data.error ? data.error || "Failed to lex source code." : null);
 
@@ -4355,6 +4632,7 @@ public:
           if (currentRequest !== state.requestId) return;
           state.ast = null;
           state.parseError = null;
+          computeAstFindMatches(false);
           setErrorState(err instanceof Error ? err.message : "Network error while running lexer.");
           renderAllOutputs();
         } finally {
@@ -4392,6 +4670,7 @@ public:
         state.selectionSource = null;
         state.collapsedAstPaths.clear();
         state.activeCategory = "all";
+        computeAstFindMatches(false);
         setErrorState(null);
         renderAllOutputs();
         dom.code.focus();
@@ -4622,6 +4901,34 @@ public:
       dom.astCollapseBtn.addEventListener("click", collapseAllAst);
       dom.astCopyBtn.addEventListener("click", copyAstJson);
 
+      dom.astFindInput.addEventListener("input", () => {
+        state.astFindQuery = dom.astFindInput.value;
+        computeAstFindMatches(false);
+        renderAst(state.astFindMatches.length > 0 ? "search" : false);
+      });
+
+      dom.astFindInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          stepAstFindMatch(e.shiftKey ? -1 : 1);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          clearAstFind(false);
+          dom.astFindInput.blur();
+        }
+      });
+
+      dom.astFindCaseBtn.addEventListener("click", () => {
+        state.astFindCaseSensitive = !state.astFindCaseSensitive;
+        computeAstFindMatches(false);
+        renderAst(state.astFindMatches.length > 0 ? "search" : false);
+        dom.astFindInput.focus();
+      });
+
+      dom.astFindPrevBtn.addEventListener("click", () => stepAstFindMatch(-1));
+      dom.astFindNextBtn.addEventListener("click", () => stepAstFindMatch(1));
+      dom.astFindClearBtn.addEventListener("click", () => clearAstFind(true));
+
       dom.findInput.addEventListener("input", () => {
         state.findQuery = dom.findInput.value;
         computeFindMatches(false);
@@ -4708,8 +5015,13 @@ public:
           if (e.key !== "Escape") return;
           if (document.activeElement === dom.findInput) {
             clearFind(true);
+          } else if (document.activeElement === dom.astFindInput) {
+            clearAstFind(false);
+            dom.astFindInput.blur();
           } else if (state.selectedTokenRange !== null || state.selectedAstPath !== null) {
             clearSelection();
+          } else if (state.astFindQuery) {
+            clearAstFind(false);
           } else if (state.findQuery) {
             clearFind(false);
           }
