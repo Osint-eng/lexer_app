@@ -76,7 +76,7 @@ app.post("/run", (req, res) => {
       buffer: Array.from(code),
       tokens: [],
       ast: null,
-      parserSupported: language === "python",
+      parserSupported: true,
       parseError: null,
     });
   }
@@ -106,7 +106,7 @@ app.post("/parse", (req, res) => {
       language,
       tokens: [],
       ast: null,
-      parserSupported: language === "python",
+      parserSupported: true,
       parseError: null,
     });
   }

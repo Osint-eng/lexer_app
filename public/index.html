@@ -1198,7 +1198,7 @@
     }
 
     .ast-tree {
-      max-height: 440px;
+      max-height: 480px;
       overflow: auto;
       padding: 10px;
       background: var(--bg-inset);
@@ -1207,6 +1207,229 @@
       font-family: var(--font-mono);
       font-size: 12.5px;
       transition: opacity 150ms var(--ease-out);
+    }
+
+    .ast-tree.is-diagram-mode {
+      padding: 0;
+      max-height: 540px;
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+
+    .ast-view-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      gap: 2px;
+    }
+
+    .ast-view-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+
+    .ast-view-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .ast-view-btn[aria-pressed="true"] {
+      background: #18292b;
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(88, 214, 189, 0.22);
+    }
+
+    .ast-zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ast-zoom-group[hidden],
+    .ast-outline-group[hidden] {
+      display: none;
+    }
+
+    .ast-outline-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-compact {
+      min-width: 28px;
+      padding: 6px 9px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Visual AST Diagram Canvas */
+    .ast-diagram-sizer {
+      position: relative;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    .ast-diagram-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+    }
+
+    .ast-diagram-edges {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .ast-edge-line {
+      stroke: #4d5f75;
+      stroke-width: 1.35;
+      transition: stroke 140ms var(--ease-out), stroke-width 140ms var(--ease-out);
+    }
+
+    .ast-edge-line.is-active-edge {
+      stroke: var(--accent);
+      stroke-width: 1.85;
+    }
+
+    .ast-edge-label-bg {
+      fill: var(--bg-inset);
+    }
+
+    .ast-edge-label-text {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      fill: #9fb0c4;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .ast-diagram-node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid #4879ad;
+      background: #15283d;
+      color: #d6e9ff;
+      font-family: var(--font-mono);
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 120ms var(--ease-out),
+        border-color 120ms var(--ease-out),
+        box-shadow 120ms var(--ease-out),
+        background-color 120ms var(--ease-out);
+    }
+
+    .ast-diagram-node:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .ast-diagram-node.ast-box-blue {
+      background: #15283d;
+      border-color: #4b7fb6;
+      color: #d7ebff;
+    }
+
+    .ast-diagram-node.ast-box-blue .ast-diagram-sub {
+      color: #93bce8;
+    }
+
+    .ast-diagram-node.ast-box-green {
+      background: #122d22;
+      border-color: #3a9c72;
+      color: #c3f7de;
+    }
+
+    .ast-diagram-node.ast-box-green .ast-diagram-sub {
+      color: #82d6b0;
+    }
+
+    .ast-diagram-node.ast-box-amber {
+      background: #2b2312;
+      border-color: #b58d3c;
+      color: #fae5a8;
+    }
+
+    .ast-diagram-node.ast-box-amber .ast-diagram-sub {
+      color: #d8ba70;
+    }
+
+    .ast-diagram-node.is-selected {
+      border-color: var(--accent);
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(88, 214, 189, 0.25), 0 6px 18px rgba(0, 0, 0, 0.42);
+      z-index: 3;
+    }
+
+    .ast-diagram-node.is-trace-parent {
+      border-color: rgba(88, 214, 189, 0.72);
+      border-style: dashed;
+      box-shadow: 0 0 0 2px rgba(88, 214, 189, 0.14);
+      z-index: 2;
+    }
+
+    .ast-diagram-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .ast-diagram-sub {
+      font-size: 10.5px;
+      font-weight: 400;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .ast-diagram-parent-badge {
+      position: absolute;
+      top: -9px;
+      right: -5px;
+      font-family: var(--font-sans);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-ink);
+      background: var(--accent);
+      border-radius: 3px;
+      padding: 1px 4px;
+      line-height: 1.1;
+      pointer-events: none;
     }
 
     .ast-branch {
@@ -1244,6 +1467,11 @@
     .ast-row.is-selected {
       background: var(--accent-soft);
       border-color: rgba(88, 214, 189, 0.42);
+    }
+
+    .ast-row.is-trace-parent {
+      background: rgba(88, 214, 189, 0.065);
+      border-color: rgba(88, 214, 189, 0.24);
     }
 
     .ast-row:focus-visible {
@@ -1321,6 +1549,20 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
+    }
+
+    .ast-parent-tag {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(88, 214, 189, 0.12);
+      border: 1px solid rgba(88, 214, 189, 0.28);
+      border-radius: 4px;
+      padding: 1px 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .ast-loc {
@@ -1726,8 +1968,20 @@
             <span id="ast-meta" class="meta-line">0 nodes</span>
           </div>
           <div class="panel-actions">
-            <button type="button" id="ast-expand-btn" class="btn-secondary" disabled>Expand All</button>
-            <button type="button" id="ast-collapse-btn" class="btn-secondary" disabled>Collapse All</button>
+            <div class="ast-view-switch" role="group" aria-label="AST view mode">
+              <button type="button" id="ast-view-diagram-btn" class="ast-view-btn" aria-pressed="true">Diagram</button>
+              <button type="button" id="ast-view-outline-btn" class="ast-view-btn" aria-pressed="false">Outline</button>
+            </div>
+            <div id="ast-zoom-group" class="ast-zoom-group">
+              <button type="button" id="ast-zoom-out-btn" class="btn-secondary btn-compact" title="Zoom out" aria-label="Zoom out" disabled>−</button>
+              <button type="button" id="ast-zoom-fit-btn" class="btn-secondary btn-compact" title="Fit diagram to panel" disabled>Fit</button>
+              <button type="button" id="ast-zoom-in-btn" class="btn-secondary btn-compact" title="Zoom in" aria-label="Zoom in" disabled>+</button>
+            </div>
+            <div id="ast-outline-group" class="ast-outline-group" hidden>
+              <button type="button" id="ast-expand-btn" class="btn-secondary" disabled>Expand All</button>
+              <button type="button" id="ast-collapse-btn" class="btn-secondary" disabled>Collapse All</button>
+            </div>
+            <span class="action-divider" aria-hidden="true"></span>
             <button type="button" id="ast-copy-btn" class="btn-secondary" title="Copy AST as JSON" disabled>Copy AST</button>
           </div>
         </div>
@@ -1811,6 +2065,10 @@ public:
         categoryDrawerOpen: false,
         selectedTokenRange: null,
         selectedAstPath: null,
+        traceParentAstPath: null,
+        selectionSource: null,
+        astViewMode: "diagram",
+        astZoom: null,
         collapsedAstPaths: new Set(),
         activeLine: null,
         findCurrentLine: null,
@@ -1865,6 +2123,13 @@ public:
         filterBar: document.getElementById("filter-bar"),
         tokenBody: document.getElementById("token-body"),
         astMeta: document.getElementById("ast-meta"),
+        astViewDiagramBtn: document.getElementById("ast-view-diagram-btn"),
+        astViewOutlineBtn: document.getElementById("ast-view-outline-btn"),
+        astZoomGroup: document.getElementById("ast-zoom-group"),
+        astZoomOutBtn: document.getElementById("ast-zoom-out-btn"),
+        astZoomFitBtn: document.getElementById("ast-zoom-fit-btn"),
+        astZoomInBtn: document.getElementById("ast-zoom-in-btn"),
+        astOutlineGroup: document.getElementById("ast-outline-group"),
         astExpandBtn: document.getElementById("ast-expand-btn"),
         astCollapseBtn: document.getElementById("ast-collapse-btn"),
         astCopyBtn: document.getElementById("ast-copy-btn"),
@@ -2238,6 +2503,12 @@ public:
         if (selSpan && selSpan.start >= 0 && selSpan.end <= text.length) {
           boundaries.add(selSpan.start);
           boundaries.add(selSpan.end);
+          let nlPos = text.indexOf("\n", selSpan.start);
+          while (nlPos !== -1 && nlPos < selSpan.end) {
+            boundaries.add(nlPos);
+            boundaries.add(nlPos + 1);
+            nlPos = text.indexOf("\n", nlPos + 1);
+          }
         }
 
         const points = Array.from(boundaries).sort((a, b) => a - b);
@@ -2271,10 +2542,13 @@ public:
               ? matchPtr
               : -1;
 
-          const inSelection =
-            selSpan !== null && selSpan.start <= segStart && selSpan.end >= segEnd;
-
           const slice = text.slice(segStart, segEnd);
+
+          const inSelection =
+            selSpan !== null &&
+            selSpan.start <= segStart &&
+            selSpan.end >= segEnd &&
+            slice !== "\n";
 
           if (activeTokIdx === -1 && activeMatchIdx === -1 && !inSelection) {
             frag.appendChild(document.createTextNode(slice));
@@ -2286,8 +2560,12 @@ public:
             }
             if (inSelection) {
               classes.push("hl-selected");
-              if (segStart === selSpan.start) classes.push("is-sel-start");
-              if (segEnd === selSpan.end) classes.push("is-sel-end");
+              if (segStart === selSpan.start || text[segStart - 1] === "\n") {
+                classes.push("is-sel-start");
+              }
+              if (segEnd === selSpan.end || text[segEnd] === "\n") {
+                classes.push("is-sel-end");
+              }
             }
             if (activeMatchIdx !== -1) {
               const match = matches[activeMatchIdx];
@@ -2578,6 +2856,8 @@ public:
             state.activeCategory = key;
             state.selectedTokenRange = null;
             state.selectedAstPath = null;
+            state.traceParentAstPath = null;
+            state.selectionSource = null;
             renderCodeHighlight();
             renderCategoryVisibility();
             renderStatsAndFilters();
@@ -2612,6 +2892,8 @@ public:
             state.activeCategory = state.activeCategory === key ? "all" : key;
             state.selectedTokenRange = null;
             state.selectedAstPath = null;
+            state.traceParentAstPath = null;
+            state.selectionSource = null;
             renderCodeHighlight();
             renderCategoryVisibility();
             renderStatsAndFilters();
@@ -2712,6 +2994,8 @@ public:
                 if (anyInHidden) {
                   state.selectedTokenRange = null;
                   state.selectedAstPath = null;
+                  state.traceParentAstPath = null;
+                  state.selectionSource = null;
                 }
               }
             }
@@ -2866,13 +3150,23 @@ public:
       /* ---------- AST Tree Rendering ---------- */
 
       function getAstNodeKindClass(type) {
-        if (type === "Program" || type === "FunctionDef" || type === "Param") {
+        if (
+          type === "Program" ||
+          type === "FunctionDef" ||
+          type === "ClassDef" ||
+          type === "Param" ||
+          type === "Preprocessor" ||
+          type === "Import"
+        ) {
           return "ast-kind-decl";
         }
         if (
           type === "If" ||
           type === "While" ||
+          type === "DoWhile" ||
           type === "For" ||
+          type === "CFor" ||
+          type === "Block" ||
           type === "Return" ||
           type === "Break" ||
           type === "Continue" ||
@@ -2880,7 +3174,12 @@ public:
         ) {
           return "ast-kind-flow";
         }
-        if (type === "Assign" || type === "AugAssign" || type === "ExprStmt") {
+        if (
+          type === "Assign" ||
+          type === "AugAssign" ||
+          type === "VarDecl" ||
+          type === "ExprStmt"
+        ) {
           return "ast-kind-stmt";
         }
         if (type === "Identifier" || type === "Literal") {
@@ -2896,8 +3195,29 @@ public:
               summary: `${node.body.length} ${node.body.length === 1 ? "statement" : "statements"}`,
               children: node.body.map((stmt, i) => ({ role: `[${i}]`, node: stmt }))
             };
+          case "Preprocessor":
+            return {
+              summary: node.value ? `${node.directive} ${node.value}` : node.directive,
+              children: []
+            };
+          case "Import":
+            return {
+              summary: `${node.kind} ${node.path}`,
+              children: []
+            };
+          case "ClassDef": {
+            const modPrefix =
+              Array.isArray(node.modifiers) && node.modifiers.length > 0
+                ? `${node.modifiers.join(" ")} `
+                : "";
+            return {
+              summary: `${modPrefix}${node.kind} ${node.name}`,
+              children: node.body.map((stmt) => ({ role: "member:", node: stmt }))
+            };
+          }
           case "FunctionDef": {
-            const sig = `${node.name}(${node.params.map((p) => p.name).join(", ")})`;
+            const retPrefix = node.returnType ? `${node.returnType} ` : "";
+            const sig = `${retPrefix}${node.name}(${node.params.map((p) => (p.dataType ? `${p.dataType} ${p.name}` : p.name)).join(", ")})`;
             const children = [
               ...node.params.map((p, i) => ({ role: `param ${i}:`, node: p })),
               ...node.body.map((stmt) => ({ role: "body:", node: stmt }))
@@ -2906,11 +3226,16 @@ public:
           }
           case "Param":
             return {
-              summary: node.name,
+              summary: node.dataType ? `${node.dataType} ${node.name}` : node.name,
               children: node.defaultValue
                 ? [{ role: "default:", node: node.defaultValue }]
                 : []
             };
+          case "VarDecl": {
+            const children = [{ role: "target:", node: node.target }];
+            if (node.value) children.push({ role: "value:", node: node.value });
+            return { summary: node.dataType, children };
+          }
           case "If": {
             const children = [
               { role: "test:", node: node.test },
@@ -2930,6 +3255,14 @@ public:
                 ...node.body.map((stmt) => ({ role: "body:", node: stmt }))
               ]
             };
+          case "DoWhile":
+            return {
+              summary: "do-while loop",
+              children: [
+                ...node.body.map((stmt) => ({ role: "body:", node: stmt })),
+                { role: "test:", node: node.test }
+              ]
+            };
           case "For":
             return {
               summary: `${node.target.name} in ...`,
@@ -2938,6 +3271,19 @@ public:
                 { role: "iter:", node: node.iter },
                 ...node.body.map((stmt) => ({ role: "body:", node: stmt }))
               ]
+            };
+          case "CFor": {
+            const children = [];
+            if (node.init) children.push({ role: "init:", node: node.init });
+            if (node.test) children.push({ role: "test:", node: node.test });
+            if (node.update) children.push({ role: "update:", node: node.update });
+            node.body.forEach((stmt) => children.push({ role: "body:", node: stmt }));
+            return { summary: "for (init; test; update)", children };
+          }
+          case "Block":
+            return {
+              summary: `${node.body.length} ${node.body.length === 1 ? "statement" : "statements"}`,
+              children: node.body.map((stmt, i) => ({ role: `[${i}]`, node: stmt }))
             };
           case "Assign":
             return {
@@ -2965,6 +3311,15 @@ public:
               summary: "expression",
               children: [{ role: "expr:", node: node.expression }]
             };
+          case "Conditional":
+            return {
+              summary: "? :",
+              children: [
+                { role: "test:", node: node.test },
+                { role: "then:", node: node.consequent },
+                { role: "else:", node: node.alternate }
+              ]
+            };
           case "BinOp":
             return {
               summary: `op: ${node.operator}`,
@@ -2977,6 +3332,11 @@ public:
             return {
               summary: `op: ${node.operator}`,
               children: [{ role: "operand:", node: node.operand }]
+            };
+          case "NewExpr":
+            return {
+              summary: `new ${node.className}`,
+              children: node.args.map((arg, i) => ({ role: `arg ${i}:`, node: arg }))
             };
           case "Call":
             return {
@@ -3043,17 +3403,59 @@ public:
         return `L${loc.startLine}–${loc.endLine}`;
       }
 
+      function findAstPathForToken(node, tokZeroIdx, path = "0", parentPath = null, parentNode = null) {
+        if (!node || !node.loc) return null;
+        const { tokenStart, tokenEnd } = node.loc;
+        if (
+          typeof tokenStart !== "number" ||
+          typeof tokenEnd !== "number" ||
+          tokZeroIdx < tokenStart ||
+          tokZeroIdx > tokenEnd
+        ) {
+          return null;
+        }
+
+        const { children } = describeAstNode(node);
+        for (let i = 0; i < children.length; i++) {
+          const match = findAstPathForToken(
+            children[i].node,
+            tokZeroIdx,
+            `${path}.${i}`,
+            path,
+            node
+          );
+          if (match) return match;
+        }
+
+        return { path, parentPath, node, parentNode };
+      }
+
+      function expandAstAncestors(path) {
+        if (!path) return;
+        const parts = path.split(".");
+        let current = parts[0];
+        state.collapsedAstPaths.delete(current);
+        for (let i = 1; i < parts.length - 1; i++) {
+          current = `${current}.${parts[i]}`;
+          state.collapsedAstPaths.delete(current);
+        }
+      }
+
       function buildAstNodeElement(node, role, path, depth) {
         const { summary, children } = describeAstNode(node);
         const hasChildren = children.length > 0;
         const isCollapsed = hasChildren && state.collapsedAstPaths.has(path);
         const isSelected = state.selectedAstPath === path;
+        const isTraceParent = !isSelected && state.traceParentAstPath === path;
 
         const branch = document.createElement("div");
         branch.className = "ast-branch";
 
         const row = document.createElement("div");
-        row.className = "ast-row" + (isSelected ? " selected is-selected" : "");
+        row.className =
+          "ast-row" +
+          (isSelected ? " selected is-selected" : "") +
+          (isTraceParent ? " is-trace-parent" : "");
         row.tabIndex = 0;
         row.setAttribute("role", "treeitem");
         row.setAttribute("aria-level", String(depth + 1));
@@ -3111,6 +3513,13 @@ public:
           row.appendChild(summarySpan);
         }
 
+        if (isTraceParent) {
+          const parentTag = document.createElement("span");
+          parentTag.className = "ast-parent-tag";
+          parentTag.textContent = "parent";
+          row.appendChild(parentTag);
+        }
+
         const locText = formatAstLoc(node.loc);
         if (locText) {
           const locSpan = document.createElement("span");
@@ -3156,10 +3565,504 @@ public:
         return branch;
       }
 
-      function renderAst() {
+      function getDiagramBoxMeta(node) {
+        switch (node.type) {
+          case "Program":
+            return {
+              title: "program",
+              sub: `${node.body.length} ${node.body.length === 1 ? "stmt" : "stmts"}`,
+              boxClass: "ast-box-blue",
+              children: node.body.map((stmt) => ({ edgeLabel: "", node: stmt }))
+            };
+          case "Preprocessor":
+            return {
+              title: node.directive,
+              sub: node.value,
+              boxClass: "ast-box-blue",
+              children: []
+            };
+          case "Import":
+            return {
+              title: node.kind,
+              sub: node.path,
+              boxClass: "ast-box-blue",
+              children: []
+            };
+          case "ClassDef":
+            return {
+              title: node.kind,
+              sub: node.name,
+              boxClass: "ast-box-blue",
+              children: node.body.map((stmt) => ({ edgeLabel: "member", node: stmt }))
+            };
+          case "FunctionDef":
+            return {
+              title: "function",
+              sub: node.returnType ? `${node.returnType} ${node.name}()` : `${node.name}()`,
+              boxClass: "ast-box-blue",
+              children: [
+                ...node.params.map((p) => ({ edgeLabel: "param", node: p })),
+                ...node.body.map((stmt) => ({ edgeLabel: "body", node: stmt }))
+              ]
+            };
+          case "Param":
+            return {
+              title: "param",
+              sub: node.dataType ? `${node.dataType} ${node.name}` : `name: ${node.name}`,
+              boxClass: "ast-box-green",
+              children: node.defaultValue
+                ? [{ edgeLabel: "default", node: node.defaultValue }]
+                : []
+            };
+          case "VarDecl": {
+            const children = [{ edgeLabel: "", node: node.target }];
+            if (node.value) children.push({ edgeLabel: "", node: node.value });
+            return {
+              title: "var decl",
+              sub: node.dataType,
+              boxClass: "ast-box-blue",
+              children
+            };
+          }
+          case "If": {
+            const hasElse = node.orelse.length > 0;
+            const children = [
+              { edgeLabel: "condition", node: node.test },
+              ...node.body.map((stmt) => ({
+                edgeLabel: hasElse ? "if-body" : "then",
+                node: stmt
+              })),
+              ...node.orelse.map((stmt) => ({
+                edgeLabel: stmt.type === "If" ? "elif" : "else-body",
+                node: stmt
+              }))
+            ];
+            return {
+              title: hasElse ? "if-else" : "if",
+              sub: "",
+              boxClass: "ast-box-blue",
+              children
+            };
+          }
+          case "While":
+            return {
+              title: "while",
+              sub: "",
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "condition", node: node.test },
+                ...node.body.map((stmt) => ({ edgeLabel: "body", node: stmt }))
+              ]
+            };
+          case "DoWhile":
+            return {
+              title: "do-while",
+              sub: "",
+              boxClass: "ast-box-blue",
+              children: [
+                ...node.body.map((stmt) => ({ edgeLabel: "body", node: stmt })),
+                { edgeLabel: "condition", node: node.test }
+              ]
+            };
+          case "For":
+            return {
+              title: "for",
+              sub: `${node.target.name}`,
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "target", node: node.target },
+                { edgeLabel: "iter", node: node.iter },
+                ...node.body.map((stmt) => ({ edgeLabel: "body", node: stmt }))
+              ]
+            };
+          case "CFor": {
+            const children = [];
+            if (node.init) children.push({ edgeLabel: "init", node: node.init });
+            if (node.test) children.push({ edgeLabel: "condition", node: node.test });
+            if (node.update) children.push({ edgeLabel: "update", node: node.update });
+            node.body.forEach((stmt) => children.push({ edgeLabel: "body", node: stmt }));
+            return {
+              title: "for",
+              sub: "loop",
+              boxClass: "ast-box-blue",
+              children
+            };
+          }
+          case "Block":
+            return {
+              title: "block",
+              sub: `${node.body.length} ${node.body.length === 1 ? "stmt" : "stmts"}`,
+              boxClass: "ast-box-blue",
+              children: node.body.map((stmt) => ({ edgeLabel: "", node: stmt }))
+            };
+          case "Assign":
+            return {
+              title: "assign",
+              sub: "",
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "", node: node.target },
+                { edgeLabel: "", node: node.value }
+              ]
+            };
+          case "AugAssign":
+            return {
+              title: "aug assign",
+              sub: `op: ${node.operator}`,
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "", node: node.target },
+                { edgeLabel: "", node: node.value }
+              ]
+            };
+          case "Return":
+            return {
+              title: "return",
+              sub: node.value ? "" : "void",
+              boxClass: "ast-box-blue",
+              children: node.value ? [{ edgeLabel: "", node: node.value }] : []
+            };
+          case "Break":
+            return { title: "break", sub: "", boxClass: "ast-box-blue", children: [] };
+          case "Continue":
+            return { title: "continue", sub: "", boxClass: "ast-box-blue", children: [] };
+          case "Pass":
+            return { title: "pass", sub: "", boxClass: "ast-box-blue", children: [] };
+          case "ExprStmt":
+            return {
+              title: "expr",
+              sub: "",
+              boxClass: "ast-box-blue",
+              children: [{ edgeLabel: "", node: node.expression }]
+            };
+          case "Conditional":
+            return {
+              title: "ternary",
+              sub: "? :",
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "condition", node: node.test },
+                { edgeLabel: "then", node: node.consequent },
+                { edgeLabel: "else", node: node.alternate }
+              ]
+            };
+          case "BinOp": {
+            const isCompare = ["==", "!=", "<", "<=", ">", ">=", "in", "not in", "is", "is not", "instanceof"].includes(
+              node.operator
+            );
+            return {
+              title: isCompare ? "compare" : "bin op",
+              sub: `op: ${node.operator}`,
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "", node: node.left },
+                { edgeLabel: "", node: node.right }
+              ]
+            };
+          }
+          case "UnaryOp":
+            return {
+              title: "unary op",
+              sub: `op: ${node.operator}`,
+              boxClass: "ast-box-blue",
+              children: [{ edgeLabel: "", node: node.operand }]
+            };
+          case "NewExpr":
+            return {
+              title: "new",
+              sub: node.className,
+              boxClass: "ast-box-blue",
+              children: node.args.map((arg, i) => ({ edgeLabel: `arg ${i}`, node: arg }))
+            };
+          case "Call":
+            return {
+              title: "call",
+              sub: `${node.args.length} ${node.args.length === 1 ? "arg" : "args"}`,
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "callee", node: node.callee },
+                ...node.args.map((arg, i) => ({ edgeLabel: `arg ${i}`, node: arg }))
+              ]
+            };
+          case "Attribute":
+            return {
+              title: "attribute",
+              sub: `.${node.property}`,
+              boxClass: "ast-box-blue",
+              children: [{ edgeLabel: "", node: node.object }]
+            };
+          case "Subscript":
+            return {
+              title: "subscript",
+              sub: "[index]",
+              boxClass: "ast-box-blue",
+              children: [
+                { edgeLabel: "", node: node.object },
+                { edgeLabel: "index", node: node.index }
+              ]
+            };
+          case "List":
+            return {
+              title: "list",
+              sub: `${node.elements.length} ${node.elements.length === 1 ? "item" : "items"}`,
+              boxClass: "ast-box-blue",
+              children: node.elements.map((el) => ({ edgeLabel: "", node: el }))
+            };
+          case "Identifier":
+            return {
+              title: "variable",
+              sub: `name: ${node.name}`,
+              boxClass: "ast-box-green",
+              children: []
+            };
+          case "Literal":
+            return {
+              title: "constant",
+              sub: `value: ${node.raw}`,
+              boxClass: "ast-box-amber",
+              children: []
+            };
+          default:
+            return {
+              title: String(node.type || "node").toLowerCase(),
+              sub: "",
+              boxClass: "ast-box-blue",
+              children: []
+            };
+        }
+      }
+
+      function measureDiagramNode(node, path = "0", edgeLabel = "", depth = 0) {
+        const meta = getDiagramBoxMeta(node);
+        const outlineDesc = describeAstNode(node);
+        const maxChars = Math.max(meta.title.length, meta.sub.length);
+        const w = Math.max(76, Math.min(168, Math.ceil(maxChars * 7.2) + 24));
+        const h = meta.sub ? 44 : 34;
+
+        const children = meta.children.map((ch, i) =>
+          measureDiagramNode(ch.node, `${path}.${i}`, ch.edgeLabel, depth + 1)
+        );
+
+        const H_GAP = 20;
+        let childrenWidth = 0;
+        if (children.length > 0) {
+          childrenWidth =
+            children.reduce((sum, c) => sum + c.subtreeWidth, 0) +
+            H_GAP * (children.length - 1);
+        }
+
+        return {
+          node,
+          path,
+          edgeLabel,
+          depth,
+          title: meta.title,
+          sub: meta.sub,
+          summary: outlineDesc.summary,
+          boxClass: meta.boxClass,
+          w,
+          h,
+          children,
+          childrenWidth,
+          subtreeWidth: Math.max(w, childrenWidth),
+          cx: 0,
+          y: 0
+        };
+      }
+
+      function layoutDiagramTree(layoutNode, leftX, topY, depthHeights) {
+        const H_GAP = 20;
+        const V_GAP = 48;
+
+        layoutNode.y = topY;
+
+        if (layoutNode.children.length === 0) {
+          layoutNode.cx = leftX + layoutNode.subtreeWidth / 2;
+          return;
+        }
+
+        let curX = leftX + (layoutNode.subtreeWidth - layoutNode.childrenWidth) / 2;
+        const childTopY = topY + depthHeights[layoutNode.depth] + V_GAP;
+
+        for (const child of layoutNode.children) {
+          layoutDiagramTree(child, curX, childTopY, depthHeights);
+          curX += child.subtreeWidth + H_GAP;
+        }
+
+        const firstChild = layoutNode.children[0];
+        const lastChild = layoutNode.children[layoutNode.children.length - 1];
+        layoutNode.cx = (firstChild.cx + lastChild.cx) / 2;
+      }
+
+      function renderAstDiagram(scrollToSelected = false) {
+        const root = measureDiagramNode(state.ast, "0", "", 0);
+        const depthHeights = [];
+        const allNodes = [];
+
+        function collectMetrics(item) {
+          allNodes.push(item);
+          depthHeights[item.depth] = Math.max(depthHeights[item.depth] || 0, item.h);
+          for (const ch of item.children) collectMetrics(ch);
+        }
+        collectMetrics(root);
+
+        const PAD_X = 28;
+        const PAD_Y = 24;
+        layoutDiagramTree(root, PAD_X, PAD_Y, depthHeights);
+
+        const canvasW = Math.ceil(root.subtreeWidth + PAD_X * 2);
+        let maxBottom = 0;
+        for (const item of allNodes) {
+          maxBottom = Math.max(maxBottom, item.y + item.h);
+        }
+        const canvasH = Math.ceil(maxBottom + PAD_Y);
+
+        const viewportW = Math.max(260, dom.astTree.clientWidth - 4);
+        const autoFitZoom = Math.min(1, Math.max(0.45, viewportW / canvasW));
+        const zoom = state.astZoom === null ? autoFitZoom : state.astZoom;
+
+        const sizer = document.createElement("div");
+        sizer.className = "ast-diagram-sizer";
+        sizer.style.width = `${Math.ceil(canvasW * zoom)}px`;
+        sizer.style.height = `${Math.ceil(canvasH * zoom)}px`;
+
+        const stage = document.createElement("div");
+        stage.className = "ast-diagram-stage";
+        stage.style.width = `${canvasW}px`;
+        stage.style.height = `${canvasH}px`;
+        stage.style.transform = `scale(${zoom})`;
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("class", "ast-diagram-edges");
+        svg.setAttribute("viewBox", `0 0 ${canvasW} ${canvasH}`);
+        svg.setAttribute("aria-hidden", "true");
+
+        for (const parent of allNodes) {
+          const k = parent.children.length;
+          if (k === 0) continue;
+          const spread = k === 1 ? 0 : Math.min(parent.w * 0.44, (k - 1) * 14);
+
+          parent.children.forEach((child, i) => {
+            const x1 = k === 1 ? parent.cx : parent.cx + ((i / (k - 1)) - 0.5) * spread;
+            const y1 = parent.y + parent.h;
+            const x2 = child.cx;
+            const y2 = child.y;
+
+            const isActiveEdge =
+              state.selectedAstPath === parent.path || state.selectedAstPath === child.path;
+
+            const line = document.createElementNS(svgNS, "line");
+            line.setAttribute("x1", x1.toFixed(1));
+            line.setAttribute("y1", y1.toFixed(1));
+            line.setAttribute("x2", x2.toFixed(1));
+            line.setAttribute("y2", y2.toFixed(1));
+            line.setAttribute(
+              "class",
+              isActiveEdge ? "ast-edge-line is-active-edge" : "ast-edge-line"
+            );
+            svg.appendChild(line);
+
+            if (child.edgeLabel) {
+              const mx = x1 + (x2 - x1) * 0.5;
+              const my = y1 + (y2 - y1) * 0.48;
+              const rectW = Math.ceil(child.edgeLabel.length * 6.4 + 10);
+              const rectH = 15;
+
+              const bg = document.createElementNS(svgNS, "rect");
+              bg.setAttribute("x", (mx - rectW / 2).toFixed(1));
+              bg.setAttribute("y", (my - rectH / 2).toFixed(1));
+              bg.setAttribute("width", String(rectW));
+              bg.setAttribute("height", String(rectH));
+              bg.setAttribute("rx", "2");
+              bg.setAttribute("class", "ast-edge-label-bg");
+              svg.appendChild(bg);
+
+              const labelText = document.createElementNS(svgNS, "text");
+              labelText.setAttribute("x", mx.toFixed(1));
+              labelText.setAttribute("y", my.toFixed(1));
+              labelText.setAttribute("class", "ast-edge-label-text");
+              labelText.textContent = child.edgeLabel;
+              svg.appendChild(labelText);
+            }
+          });
+        }
+
+        stage.appendChild(svg);
+
+        for (const item of allNodes) {
+          const isSelected = state.selectedAstPath === item.path;
+          const isTraceParent = !isSelected && state.traceParentAstPath === item.path;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            `ast-diagram-node ${item.boxClass}` +
+            (isSelected ? " selected is-selected" : "") +
+            (isTraceParent ? " is-trace-parent" : "");
+          btn.style.left = `${(item.cx - item.w / 2).toFixed(1)}px`;
+          btn.style.top = `${item.y.toFixed(1)}px`;
+          btn.style.width = `${item.w}px`;
+          btn.style.height = `${item.h}px`;
+          btn.dataset.astPath = item.path;
+          btn.setAttribute("role", "treeitem");
+          btn.setAttribute("aria-selected", String(isSelected));
+
+          const locText = formatAstLoc(item.node.loc);
+          btn.title = `${item.node.type}${item.summary ? ` (${item.summary})` : ""}${
+            locText ? ` · ${locText}` : ""
+          }`;
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "ast-diagram-title";
+          titleEl.textContent = item.title;
+          btn.appendChild(titleEl);
+
+          if (item.sub) {
+            const subEl = document.createElement("span");
+            subEl.className = "ast-diagram-sub";
+            subEl.textContent = item.sub;
+            btn.appendChild(subEl);
+          }
+
+          if (isTraceParent) {
+            const badge = document.createElement("span");
+            badge.className = "ast-diagram-parent-badge";
+            badge.textContent = "parent";
+            btn.appendChild(badge);
+          }
+
+          btn.addEventListener("click", () => selectAstNode(item.node, item.path, item.summary));
+          stage.appendChild(btn);
+        }
+
+        sizer.appendChild(stage);
+        dom.astTree.appendChild(sizer);
+
+        dom.astZoomFitBtn.textContent =
+          state.astZoom === null ? "Fit" : `${Math.round(zoom * 100)}%`;
+
+        if (scrollToSelected && state.selectedAstPath) {
+          const selectedEl = dom.astTree.querySelector(".ast-diagram-node.is-selected");
+          if (selectedEl) {
+            selectedEl.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+          }
+        }
+      }
+
+      function renderAst(scrollToSelected = false) {
         const hasAst = state.ast !== null;
+        const isDiagram = state.astViewMode === "diagram";
         const expandableCount = hasAst ? collectExpandableAstPaths(state.ast).length : 0;
 
+        dom.astViewDiagramBtn.setAttribute("aria-pressed", String(isDiagram));
+        dom.astViewOutlineBtn.setAttribute("aria-pressed", String(!isDiagram));
+        dom.astZoomGroup.hidden = !isDiagram;
+        dom.astOutlineGroup.hidden = isDiagram;
+
+        dom.astZoomOutBtn.disabled = !hasAst || !isDiagram;
+        dom.astZoomFitBtn.disabled = !hasAst || !isDiagram;
+        dom.astZoomInBtn.disabled = !hasAst || !isDiagram;
         dom.astExpandBtn.disabled = !hasAst || expandableCount === 0;
         dom.astCollapseBtn.disabled = !hasAst || expandableCount === 0;
         dom.astCopyBtn.disabled = !hasAst;
@@ -3173,22 +4076,22 @@ public:
         }
 
         dom.astTree.innerHTML = "";
+        dom.astTree.classList.toggle("is-diagram-mode", isDiagram && hasAst && state.parserSupported && !state.parseError);
+
+        const langDisplay =
+          state.language === "cpp"
+            ? "C++"
+            : state.language === "python"
+              ? "Python"
+              : state.language === "java"
+                ? "Java"
+                : "C";
 
         if (!state.parserSupported) {
-          const langLabel =
-            state.language === "cpp"
-              ? "C++"
-              : state.language.toUpperCase();
-          dom.astMeta.textContent = `Python only (currently ${langLabel})`;
+          dom.astMeta.textContent = `Unsupported (${langDisplay})`;
           const empty = document.createElement("div");
           empty.className = "empty-state";
-          empty.innerHTML = `<span>AST parsing is currently implemented for <strong>Python</strong>. Switch to Python to inspect the syntax tree—the parser dispatcher in <code>parser.ts</code> is ready for ${langLabel} support next.</span>`;
-          const switchBtn = document.createElement("button");
-          switchBtn.type = "button";
-          switchBtn.className = "btn-secondary";
-          switchBtn.textContent = "Switch to Python Sample";
-          switchBtn.addEventListener("click", () => selectLanguage("python", true));
-          empty.appendChild(switchBtn);
+          empty.textContent = `AST parsing is not yet enabled for ${langDisplay}.`;
           dom.astTree.appendChild(empty);
           return;
         }
@@ -3197,8 +4100,7 @@ public:
           dom.astMeta.textContent = "Parse error";
           const empty = document.createElement("div");
           empty.className = "empty-state";
-          empty.textContent =
-            "Fix the Python syntax error above and press Ctrl+Enter to build the AST.";
+          empty.textContent = `Fix the ${langDisplay} syntax error above and press Ctrl+Enter to build the AST.`;
           dom.astTree.appendChild(empty);
           return;
         }
@@ -3209,14 +4111,27 @@ public:
           empty.className = "empty-state";
           empty.textContent = state.errorLine
             ? "Lexical error prevented AST construction."
-            : "No AST generated yet. Enter Python code or load the sample.";
+            : `No AST generated yet. Enter ${langDisplay} code or load a sample.`;
           dom.astTree.appendChild(empty);
           return;
         }
 
         const totalNodes = countAstNodes(state.ast);
-        dom.astMeta.textContent = `${totalNodes} ${totalNodes === 1 ? "node" : "nodes"} · Python`;
+        dom.astMeta.textContent = `${totalNodes} ${totalNodes === 1 ? "node" : "nodes"} · ${langDisplay}`;
+
+        if (isDiagram) {
+          renderAstDiagram(scrollToSelected);
+          return;
+        }
+
         dom.astTree.appendChild(buildAstNodeElement(state.ast, "", "0", 0));
+
+        if (scrollToSelected && state.selectedAstPath) {
+          const selectedEl = dom.astTree.querySelector(".ast-row.is-selected");
+          if (selectedEl) {
+            selectedEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        }
       }
 
       function renderAllOutputs() {
@@ -3234,6 +4149,8 @@ public:
       function clearSelection() {
         state.selectedTokenRange = null;
         state.selectedAstPath = null;
+        state.traceParentAstPath = null;
+        state.selectionSource = null;
         renderCodeHighlight();
         renderTokens(false);
         renderBuffer(false);
@@ -3242,50 +4159,72 @@ public:
 
       function selectToken(idx, toggle = true, scrollBuffer = true, scrollTable = false, scrollEditor = true) {
         const isAlreadySingle =
+          state.selectionSource === "token" &&
           state.selectedTokenRange !== null &&
           state.selectedTokenRange.start === idx &&
-          state.selectedTokenRange.end === idx &&
-          state.selectedAstPath === null;
-
-        state.selectedAstPath = null;
+          state.selectedTokenRange.end === idx;
 
         if (toggle && isAlreadySingle) {
-          state.selectedTokenRange = null;
-        } else {
-          state.selectedTokenRange = { start: idx, end: idx, label: null };
-          const tok = state.tokens[idx - 1];
-          if (tok) {
-            let changedVisibility = false;
-            if (state.hiddenCategories.has(tok.category)) {
-              state.hiddenCategories.delete(tok.category);
-              changedVisibility = true;
-            }
-            if (state.activeCategory !== "all" && tok.category !== state.activeCategory) {
-              state.activeCategory = "all";
-              changedVisibility = true;
-            }
-            if (changedVisibility) {
-              renderCategoryVisibility();
-              renderStatsAndFilters();
-            }
+          clearSelection();
+          return;
+        }
+
+        const tok = state.tokens[idx - 1];
+        const trace =
+          tok && tok.category !== "comment" && state.ast
+            ? findAstPathForToken(state.ast, idx - 1)
+            : null;
+
+        state.selectionSource = "token";
+        state.selectedAstPath = trace ? trace.path : null;
+        state.traceParentAstPath = trace ? trace.parentPath : null;
+        if (trace) {
+          expandAstAncestors(trace.path);
+        }
+
+        let traceLabel = null;
+        if (tok && trace) {
+          const compactVal = tok.value.replace(/\n/g, "\\n");
+          const displayVal = compactVal.length > 18 ? compactVal.slice(0, 18) + "…" : compactVal;
+          const parentSuffix = trace.parentNode ? ` (parent: ${trace.parentNode.type})` : "";
+          traceLabel = `${tok.type} "${displayVal}" → ${trace.node.type}${parentSuffix}`;
+        }
+
+        state.selectedTokenRange = { start: idx, end: idx, label: traceLabel };
+        if (tok) {
+          let changedVisibility = false;
+          if (state.hiddenCategories.has(tok.category)) {
+            state.hiddenCategories.delete(tok.category);
+            changedVisibility = true;
+          }
+          if (state.activeCategory !== "all" && tok.category !== state.activeCategory) {
+            state.activeCategory = "all";
+            changedVisibility = true;
+          }
+          if (changedVisibility) {
+            renderCategoryVisibility();
+            renderStatsAndFilters();
           }
         }
+
         renderCodeHighlight();
         renderTokens(scrollTable);
         renderBuffer(scrollBuffer);
-        renderAst();
+        renderAst(trace !== null);
         if (scrollEditor && state.selectedTokenRange !== null) {
           scrollEditorToTarget(".hl-selected");
         }
       }
 
       function selectAstNode(node, path, summary) {
-        if (state.selectedAstPath === path) {
+        if (state.selectionSource === "ast" && state.selectedAstPath === path) {
           clearSelection();
           return;
         }
 
+        state.selectionSource = "ast";
         state.selectedAstPath = path;
+        state.traceParentAstPath = null;
         const loc = node.loc;
         if (
           loc &&
@@ -3360,6 +4299,8 @@ public:
         const currentRequest = ++state.requestId;
         state.selectedTokenRange = null;
         state.selectedAstPath = null;
+        state.traceParentAstPath = null;
+        state.selectionSource = null;
 
         if (code.length === 0) {
           state.sourceText = "";
@@ -3367,7 +4308,7 @@ public:
           state.tokens = [];
           state.tokenRanges = [];
           state.ast = null;
-          state.parserSupported = state.language === "python";
+          state.parserSupported = true;
           state.parseError = null;
           state.activeCategory = "all";
           setErrorState(null);
@@ -3396,7 +4337,7 @@ public:
           state.parserSupported =
             typeof data.parserSupported === "boolean"
               ? data.parserSupported
-              : state.language === "python";
+              : true;
           state.parseError = typeof data.parseError === "string" ? data.parseError : null;
           state.collapsedAstPaths.clear();
 
@@ -3443,10 +4384,12 @@ public:
         state.tokens = [];
         state.tokenRanges = [];
         state.ast = null;
-        state.parserSupported = state.language === "python";
+        state.parserSupported = true;
         state.parseError = null;
         state.selectedTokenRange = null;
         state.selectedAstPath = null;
+        state.traceParentAstPath = null;
+        state.selectionSource = null;
         state.collapsedAstPaths.clear();
         state.activeCategory = "all";
         setErrorState(null);
@@ -3643,6 +4586,38 @@ public:
       dom.copyTableBtn.addEventListener("click", copyTokensTable);
       dom.exportJsonBtn.addEventListener("click", downloadTokensJson);
       dom.exportCsvBtn.addEventListener("click", downloadTokensCsv);
+      dom.astViewDiagramBtn.addEventListener("click", () => {
+        if (state.astViewMode === "diagram") return;
+        state.astViewMode = "diagram";
+        renderAst(state.selectedAstPath !== null);
+      });
+      dom.astViewOutlineBtn.addEventListener("click", () => {
+        if (state.astViewMode === "outline") return;
+        state.astViewMode = "outline";
+        renderAst(state.selectedAstPath !== null);
+      });
+      dom.astZoomOutBtn.addEventListener("click", () => {
+        if (!state.ast) return;
+        const current =
+          state.astZoom === null
+            ? Number((dom.astTree.querySelector(".ast-diagram-stage")?.style.transform.match(/scale\(([^)]+)\)/)?.[1] || 1))
+            : state.astZoom;
+        state.astZoom = Math.max(0.4, Math.round((current - 0.15) * 100) / 100);
+        renderAst();
+      });
+      dom.astZoomFitBtn.addEventListener("click", () => {
+        state.astZoom = null;
+        renderAst();
+      });
+      dom.astZoomInBtn.addEventListener("click", () => {
+        if (!state.ast) return;
+        const current =
+          state.astZoom === null
+            ? Number((dom.astTree.querySelector(".ast-diagram-stage")?.style.transform.match(/scale\(([^)]+)\)/)?.[1] || 1))
+            : state.astZoom;
+        state.astZoom = Math.min(1.6, Math.round((current + 0.15) * 100) / 100);
+        renderAst();
+      });
       dom.astExpandBtn.addEventListener("click", expandAllAst);
       dom.astCollapseBtn.addEventListener("click", collapseAllAst);
       dom.astCopyBtn.addEventListener("click", copyAstJson);
@@ -3745,6 +4720,9 @@ public:
       window.addEventListener("resize", () => {
         syncEditorLayout();
         syncEditorScroll();
+        if (state.ast && state.astViewMode === "diagram" && state.astZoom === null) {
+          renderAst(false);
+        }
       });
 
       if (typeof ResizeObserver !== "undefined") {
