@@ -21,9 +21,17 @@ app.get("/", (_req, res) => {
   res.sendFile(path.join(ROOT_DIR, "public", "index.html"));
 });
 
+interface LexerError {
+  value: string;
+  line: number;
+  column: number;
+  message: string;
+}
+
 function tokenizeCode(code: string, language: SupportedLanguage): {
   buffer: string[];
   tokens: Token[];
+  errors: LexerError[];
 } {
   const inputBuffer = new InputBuffer(code);
   const buffer: string[] = [];
@@ -37,17 +45,62 @@ function tokenizeCode(code: string, language: SupportedLanguage): {
   }
 
   const tokens: Token[] = [];
+  const errors: LexerError[] = [];
+
   for (const tok of lex(code, language)) {
-    tokens.push({
+    const token: Token = {
       type: tok.type,
       value: tok.value,
       line: tok.line,
       column: tok.column,
       category: tok.category,
-    });
+      ...(tok.message !== undefined ? { message: tok.message } : {}),
+    };
+    tokens.push(token);
+
+    if (tok.type === "ERROR" || tok.category === "error") {
+      errors.push({
+        value: tok.value,
+        line: tok.line,
+        column: tok.column,
+        message:
+          tok.message ??
+          `Unexpected token ${JSON.stringify(tok.value)} at line ${tok.line}, column ${tok.column}`,
+      });
+    }
   }
 
-  return { buffer, tokens };
+  return { buffer, tokens, errors };
+}
+
+function summarizeLexerErrors(errors: LexerError[]): {
+  errorCount: number;
+  firstError: { line: number; column: number; value: string; message: string } | null;
+  error: string | null;
+} {
+  const first = errors[0] ?? null;
+  if (!first) {
+    return { errorCount: 0, firstError: null, error: null };
+  }
+
+  const baseMessage = /at line \d+/i.test(first.message)
+    ? first.message
+    : `${first.message} at line ${first.line}, column ${first.column}`;
+  const error =
+    errors.length > 1
+      ? `${baseMessage} (+${errors.length - 1} more)`
+      : baseMessage;
+
+  return {
+    errorCount: errors.length,
+    firstError: {
+      line: first.line,
+      column: first.column,
+      value: first.value,
+      message: first.message,
+    },
+    error,
+  };
 }
 
 app.post("/run", (req, res) => {
@@ -57,29 +110,22 @@ app.post("/run", (req, res) => {
     ? rawLang
     : "python";
 
-  try {
-    const { buffer, tokens } = tokenizeCode(code, language);
-    const parseResult = parse(tokens, language);
+  const { buffer, tokens, errors } = tokenizeCode(code, language);
+  const parseResult = parse(tokens, language);
+  const summary = summarizeLexerErrors(errors);
 
-    res.json({
-      language,
-      buffer,
-      tokens,
-      ast: parseResult.ast,
-      parserSupported: parseResult.supported,
-      parseError: parseResult.error,
-    });
-  } catch (err) {
-    res.status(400).json({
-      error: err instanceof Error ? err.message : "Lexer error",
-      language,
-      buffer: Array.from(code),
-      tokens: [],
-      ast: null,
-      parserSupported: true,
-      parseError: null,
-    });
-  }
+  res.status(200).json({
+    language,
+    buffer,
+    tokens,
+    errors,
+    errorCount: summary.errorCount,
+    firstError: summary.firstError,
+    error: summary.error,
+    ast: parseResult.ast,
+    parserSupported: parseResult.supported,
+    parseError: parseResult.error,
+  });
 });
 
 app.post("/parse", (req, res) => {
@@ -89,27 +135,21 @@ app.post("/parse", (req, res) => {
     ? rawLang
     : "python";
 
-  try {
-    const { tokens } = tokenizeCode(code, language);
-    const parseResult = parse(tokens, language);
+  const { tokens, errors } = tokenizeCode(code, language);
+  const parseResult = parse(tokens, language);
+  const summary = summarizeLexerErrors(errors);
 
-    res.json({
-      language,
-      tokens,
-      ast: parseResult.ast,
-      parserSupported: parseResult.supported,
-      parseError: parseResult.error,
-    });
-  } catch (err) {
-    res.status(400).json({
-      error: err instanceof Error ? err.message : "Lexer error",
-      language,
-      tokens: [],
-      ast: null,
-      parserSupported: true,
-      parseError: null,
-    });
-  }
+  res.status(200).json({
+    language,
+    tokens,
+    errors,
+    errorCount: summary.errorCount,
+    firstError: summary.firstError,
+    error: summary.error,
+    ast: parseResult.ast,
+    parserSupported: parseResult.supported,
+    parseError: parseResult.error,
+  });
 });
 
 app.listen(PORT, HOST, () => {

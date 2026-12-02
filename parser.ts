@@ -344,7 +344,11 @@ class PythonParser {
   constructor(tokens: Token[]) {
     this.items = [];
     for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].category !== "comment") {
+      if (
+        tokens[i].category !== "comment" &&
+        tokens[i].category !== "error" &&
+        tokens[i].type !== "ERROR"
+      ) {
         this.items.push({ token: tokens[i], index: i });
       }
     }
@@ -1188,7 +1192,11 @@ class CFamilyParser {
     this.language = language;
     this.items = [];
     for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].category !== "comment") {
+      if (
+        tokens[i].category !== "comment" &&
+        tokens[i].category !== "error" &&
+        tokens[i].type !== "ERROR"
+      ) {
         this.items.push({ token: tokens[i], index: i });
       }
     }

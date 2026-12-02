@@ -7,7 +7,8 @@ export type TokenCategory =
   | "operator"
   | "delimiter"
   | "comment"
-  | "preprocessor";
+  | "preprocessor"
+  | "error";
 
 export interface Token {
   type: string;
@@ -15,6 +16,7 @@ export interface Token {
   line: number;
   column: number;
   category: TokenCategory;
+  message?: string;
 }
 
 const DELIMITER_TYPES = new Set([
@@ -230,6 +232,52 @@ const COMMON_DELIMITERS: ReadonlyArray<readonly [string, string]> = [
   ["DOT", "\\."],
 ];
 
+const PY_DEC = "[0-9]+(?:_[0-9]+)*";
+const PY_HEX = "0[xX]_?[0-9a-fA-F]+(?:_[0-9a-fA-F]+)*";
+const PY_OCT = "0[oO]_?[0-7]+(?:_[0-7]+)*";
+const PY_BIN = "0[bB]_?[01]+(?:_[01]+)*";
+const PY_NUMBER = [
+  PY_HEX,
+  PY_OCT,
+  PY_BIN,
+  `(?:${PY_DEC}(?:\\.${PY_DEC}|\\.(?!\\.))?|(?<!\\.)\\.${PY_DEC})(?:[eE][+-]?${PY_DEC})?[jJ]?`,
+].join("|");
+
+const C_INT_SFX = "(?:[uU](?:ll|LL|[lL])?|(?:ll|LL|[lL])[uU]?)";
+const C_FLT_SFX = "[fFlL]";
+const C_DEC = "[0-9]+";
+const C_HEX = "[0-9a-fA-F]+";
+const C_NUMBER = [
+  `0[xX](?:${C_HEX}(?:\\.${C_HEX}|\\.(?!\\.))?|\\.${C_HEX})[pP][+-]?${C_DEC}${C_FLT_SFX}?`,
+  `0[xX]${C_HEX}${C_INT_SFX}?`,
+  `0[bB][01]+${C_INT_SFX}?`,
+  `${C_DEC}(?:(?:\\.${C_DEC}|\\.(?!\\.))(?:[eE][+-]?${C_DEC})?${C_FLT_SFX}?|[eE][+-]?${C_DEC}${C_FLT_SFX}?|${C_INT_SFX}?)`,
+  `(?<!\\.)\\.${C_DEC}(?:[eE][+-]?${C_DEC})?${C_FLT_SFX}?`,
+].join("|");
+
+const CPP_DEC = "[0-9]+(?:'[0-9]+)*";
+const CPP_HEX = "[0-9a-fA-F]+(?:'[0-9a-fA-F]+)*";
+const CPP_BIN = "[01]+(?:'[01]+)*";
+const CPP_NUMBER = [
+  `0[xX](?:${CPP_HEX}(?:\\.${CPP_HEX}|\\.(?!\\.))?|\\.${CPP_HEX})[pP][+-]?${CPP_DEC}${C_FLT_SFX}?`,
+  `0[xX]${CPP_HEX}${C_INT_SFX}?`,
+  `0[bB]${CPP_BIN}${C_INT_SFX}?`,
+  `${CPP_DEC}(?:(?:\\.${CPP_DEC}|\\.(?!\\.))(?:[eE][+-]?${CPP_DEC})?${C_FLT_SFX}?|[eE][+-]?${CPP_DEC}${C_FLT_SFX}?|${C_INT_SFX}?)`,
+  `(?<!\\.)\\.${CPP_DEC}(?:[eE][+-]?${CPP_DEC})?${C_FLT_SFX}?`,
+].join("|");
+
+const JAVA_DEC = "[0-9]+(?:_+[0-9]+)*";
+const JAVA_HEX = "[0-9a-fA-F]+(?:_+[0-9a-fA-F]+)*";
+const JAVA_BIN = "[01]+(?:_+[01]+)*";
+const JAVA_FLT_SFX = "[fFdD]";
+const JAVA_NUMBER = [
+  `0[xX](?:${JAVA_HEX}(?:\\.${JAVA_HEX}|\\.(?!\\.))?|\\.${JAVA_HEX})[pP][+-]?${JAVA_DEC}${JAVA_FLT_SFX}?`,
+  `0[xX]${JAVA_HEX}[lL]?`,
+  `0[bB]${JAVA_BIN}[lL]?`,
+  `${JAVA_DEC}(?:(?:\\.${JAVA_DEC}|\\.(?!\\.))(?:[eE][+-]?${JAVA_DEC})?${JAVA_FLT_SFX}?|[eE][+-]?${JAVA_DEC}${JAVA_FLT_SFX}?|[fFdDlL]?)`,
+  `(?<!\\.)\\.${JAVA_DEC}(?:[eE][+-]?${JAVA_DEC})?${JAVA_FLT_SFX}?`,
+].join("|");
+
 const LANGUAGE_CONFIGS: Record<SupportedLanguage, LanguageConfig> = {
   python: {
     keywords: PYTHON_KEYWORDS,
@@ -239,9 +287,17 @@ const LANGUAGE_CONFIGS: Record<SupportedLanguage, LanguageConfig> = {
       ["COMMENT", "#.*"],
       [
         "STRING",
-        '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*?"""|\'\'\'[\\s\\S]*?\'\'\'|"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\')',
+        '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*?"""|\'\'\'[\\s\\S]*?\'\'\'|(?!""")"(?:[^"\\\\\\r\\n]|\\\\.)*"|(?!\'\'\')\'(?:[^\'\\\\\\r\\n]|\\\\.)*\')',
       ],
-      ["NUMBER", "0[xXoObB][0-9a-fA-F_]+|\\d+(?:\\.\\d+)?"],
+      [
+        "UNTERM_TRIPLE_STRING",
+        '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*|\'\'\'[\\s\\S]*)',
+      ],
+      [
+        "UNTERM_STRING",
+        '(?:[fFrRbBuU]{1,2})?(?:"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?|\'(?:[^\'\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?)',
+      ],
+      ["NUMBER", PY_NUMBER],
       ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
       [
         "OP",
@@ -259,9 +315,11 @@ const LANGUAGE_CONFIGS: Record<SupportedLanguage, LanguageConfig> = {
       ["PREPROC", "^[ \\t]*#[^\\n]*"],
       ["SKIP", "[ \\t\\r]+"],
       ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
-      ["STRING", '"(?:[^"\\\\]|\\\\.)*"'],
+      ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
+      ["STRING", '"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
+      ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
       ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
-      ["NUMBER", "0[xX][0-9a-fA-F]+|\\d+(?:\\.\\d+)?[fFlLuU]*"],
+      ["NUMBER", C_NUMBER],
       ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
       [
         "OP",
@@ -278,9 +336,11 @@ const LANGUAGE_CONFIGS: Record<SupportedLanguage, LanguageConfig> = {
       ["PREPROC", "^[ \\t]*#[^\\n]*"],
       ["SKIP", "[ \\t\\r]+"],
       ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
-      ["STRING", '"(?:[^"\\\\]|\\\\.)*"'],
+      ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
+      ["STRING", '"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
+      ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
       ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
-      ["NUMBER", "0[xXbB][0-9a-fA-F']+|[0-9]+(?:\\.[0-9]+)?[fFlLuU]*"],
+      ["NUMBER", CPP_NUMBER],
       ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
       [
         "OP",
@@ -296,10 +356,12 @@ const LANGUAGE_CONFIGS: Record<SupportedLanguage, LanguageConfig> = {
       ["NEWLINE", "\\n"],
       ["SKIP", "[ \\t\\r]+"],
       ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
+      ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
       ["ANNOTATION", "@[A-Za-z_][A-Za-z0-9_]*"],
-      ["STRING", '"(?:[^"\\\\]|\\\\.)*"'],
+      ["STRING", '"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
+      ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
       ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
-      ["NUMBER", "0[xXbB][0-9a-fA-F_]+|\\d+(?:\\.\\d+)?[fFdDlL]?"],
+      ["NUMBER", JAVA_NUMBER],
       ["IDENT", "[A-Za-z_$][A-Za-z0-9_$]*"],
       [
         "OP",
@@ -315,6 +377,12 @@ export function isSupportedLanguage(value: unknown): value is SupportedLanguage 
   return value === "python" || value === "c" || value === "cpp" || value === "java";
 }
 
+const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  UNTERM_COMMENT: "Unterminated block comment",
+  UNTERM_TRIPLE_STRING: "Unterminated triple-quoted string literal",
+  UNTERM_STRING: "Unterminated string literal",
+};
+
 function classifyCategory(kind: string, isKeyword: boolean): TokenCategory {
   if (isKeyword) return "keyword";
   if (kind === "IDENT") return "identifier";
@@ -323,6 +391,7 @@ function classifyCategory(kind: string, isKeyword: boolean): TokenCategory {
   if (kind === "COMMENT") return "comment";
   if (kind === "PREPROC" || kind === "ANNOTATION") return "preprocessor";
   if (DELIMITER_TYPES.has(kind)) return "delimiter";
+  if (kind === "MISMATCH" || kind in ERROR_MESSAGES) return "error";
   return "identifier";
 }
 
@@ -369,23 +438,33 @@ export function* lex(
       value = trimmed;
     }
 
-    if (kind === "MISMATCH") {
-      throw new SyntaxError(
-        `Unexpected character ${JSON.stringify(value)} at line ${line}, column ${column}`,
-      );
+    const errorMessage =
+      kind === "MISMATCH"
+        ? `Unexpected character ${JSON.stringify(value)} at line ${line}, column ${column}`
+        : ERROR_MESSAGES[kind];
+
+    if (errorMessage !== undefined) {
+      yield {
+        type: "ERROR",
+        value,
+        line,
+        column,
+        category: classifyCategory(kind, false),
+        message: errorMessage,
+      };
+    } else {
+      const isKeyword = kind === "IDENT" && config.keywords.has(value);
+      const tokenType = isKeyword ? value.toUpperCase() : kind;
+      const category = classifyCategory(kind, isKeyword);
+
+      yield {
+        type: tokenType,
+        value,
+        line,
+        column,
+        category,
+      };
     }
-
-    const isKeyword = kind === "IDENT" && config.keywords.has(value);
-    const tokenType = isKeyword ? value.toUpperCase() : kind;
-    const category = classifyCategory(kind, isKeyword);
-
-    yield {
-      type: tokenType,
-      value,
-      line,
-      column,
-      category,
-    };
 
     // Advance line tracking if a multi-line token (block comment / triple-quoted string) contained newlines
     if (value.includes("\n")) {
