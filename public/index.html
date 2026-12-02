@@ -2091,7 +2091,9 @@
     </div>
   </main>
 
-  <script>
+  <script type="module">
+    import { analyzeCode } from "./bundle.js";
+
     (() => {
       "use strict";
 
@@ -2270,17 +2272,37 @@ public:
         return map;
       }
 
-      function computeTokenRanges(text, tokens) {
+      function computeTokenRanges(text, tokens, buffer = []) {
         if (!text || tokens.length === 0) return [];
-        const lineOffsets = computeLineOffsetsUtf16(text);
-        const utf16ToCp = buildUtf16ToCodePointMap(text);
+        const hasIndexedBuffer =
+          Array.isArray(buffer) && buffer.length > 0 && typeof buffer[0] === "object" && buffer[0] !== null;
+
+        let utf16ToCell = null;
+        if (hasIndexedBuffer) {
+          utf16ToCell = new Map();
+          for (let i = 0; i < buffer.length; i++) {
+            utf16ToCell.set(buffer[i].index, i);
+          }
+          utf16ToCell.set(text.length, buffer.length);
+        }
+
+        const hasTokenOffsets =
+          typeof tokens[0]?.startIndex === "number" && typeof tokens[0]?.endIndex === "number";
+
+        const lineOffsets = hasTokenOffsets ? null : computeLineOffsetsUtf16(text);
+        const fallbackMap = utf16ToCell ?? buildUtf16ToCodePointMap(text);
 
         return tokens.map((tok) => {
-          const lineStart = lineOffsets[tok.line - 1] ?? 0;
-          const utf16Start = lineStart + Math.max(0, tok.column - 1);
-          const utf16End = utf16Start + tok.value.length;
-          const start = utf16ToCp.get(utf16Start) ?? utf16Start;
-          const end = utf16ToCp.get(utf16End) ?? start + Array.from(tok.value).length;
+          const utf16Start =
+            typeof tok.startIndex === "number"
+              ? tok.startIndex
+              : (lineOffsets[tok.line - 1] ?? 0) + Math.max(0, tok.column - 1);
+          const utf16End =
+            typeof tok.endIndex === "number"
+              ? tok.endIndex
+              : utf16Start + tok.value.length;
+          const start = fallbackMap.get(utf16Start) ?? utf16Start;
+          const end = fallbackMap.get(utf16End) ?? start + Array.from(tok.value).length;
           return { start, end, utf16Start, utf16End };
         });
       }
@@ -2808,7 +2830,12 @@ public:
         const startRange = state.tokenRanges[start - 1];
         const endRange = state.tokenRanges[end - 1];
         if (!startRange || !endRange) return null;
-        return { start: startRange.start, end: endRange.end };
+        return {
+          start: startRange.start,
+          end: endRange.end,
+          utf16Start: startRange.utf16Start,
+          utf16End: endRange.utf16End,
+        };
       }
 
       function renderSelectionBar() {
@@ -2844,12 +2871,12 @@ public:
       }
 
       function renderBuffer(scrollIntoView = false) {
-        const chars = state.buffer;
-        dom.bufferMeta.textContent = `${chars.length} ${chars.length === 1 ? "character" : "characters"}`;
+        const entries = state.buffer;
+        dom.bufferMeta.textContent = `${entries.length} ${entries.length === 1 ? "character" : "characters"}`;
         dom.buffer.innerHTML = "";
         renderSelectionBar();
 
-        if (chars.length === 0) {
+        if (entries.length === 0) {
           const empty = document.createElement("div");
           empty.className = "empty-state";
           empty.textContent = "Input buffer is empty. Enter source code or load a sample.";
@@ -2859,22 +2886,45 @@ public:
 
         const activeRange = getSelectedBufferSpan();
 
-        const charToTokenIdx = new Int32Array(chars.length);
-        for (let t = 0; t < state.tokenRanges.length; t++) {
-          const r = state.tokenRanges[t];
-          for (let c = r.start; c < r.end && c < chars.length; c++) {
-            charToTokenIdx[c] = t + 1;
-          }
-        }
+        const charToTokenIdx = new Int32Array(entries.length);
+        let tokPtr = 0;
+        const tokens = state.tokens;
 
         const frag = document.createDocumentFragment();
         let firstHighlighted = null;
 
-        for (let idx = 0; idx < chars.length; idx++) {
-          const ch = chars[idx];
+        for (let idx = 0; idx < entries.length; idx++) {
+          const entry = entries[idx];
+          const ch = typeof entry === "string" ? entry : entry.char;
+          const utf16Idx = typeof entry === "string" ? idx : entry.index;
+
+          while (
+            tokPtr < tokens.length &&
+            (typeof tokens[tokPtr].endIndex === "number"
+              ? tokens[tokPtr].endIndex <= utf16Idx
+              : (state.tokenRanges[tokPtr]?.end ?? 0) <= idx)
+          ) {
+            tokPtr++;
+          }
+
+          let ownerTokenIdx = 0;
+          if (tokPtr < tokens.length) {
+            const tok = tokens[tokPtr];
+            if (typeof tok.startIndex === "number" && typeof tok.endIndex === "number") {
+              if (utf16Idx >= tok.startIndex && utf16Idx < tok.endIndex) {
+                ownerTokenIdx = tokPtr + 1;
+              }
+            } else {
+              const r = state.tokenRanges[tokPtr];
+              if (r && idx >= r.start && idx < r.end) {
+                ownerTokenIdx = tokPtr + 1;
+              }
+            }
+          }
+          charToTokenIdx[idx] = ownerTokenIdx;
+
           const info = formatBufferChar(ch);
           const cell = document.createElement("span");
-          const ownerTokenIdx = charToTokenIdx[idx];
 
           cell.className = "buf-cell" + (info.ws ? " is-whitespace" : "");
           if (ownerTokenIdx > 0) {
@@ -2882,15 +2932,21 @@ public:
             cell.dataset.tokenIdx = String(ownerTokenIdx);
           }
 
-          if (activeRange && idx >= activeRange.start && idx < activeRange.end) {
+          const isCellHighlighted = activeRange
+            ? typeof entry === "object" && entry !== null
+              ? utf16Idx >= activeRange.utf16Start && utf16Idx < activeRange.utf16End
+              : idx >= activeRange.start && idx < activeRange.end
+            : false;
+
+          if (isCellHighlighted) {
             cell.classList.add("is-highlighted");
             if (!firstHighlighted) firstHighlighted = cell;
           }
 
           cell.title =
             ownerTokenIdx > 0
-              ? `Index ${idx}: ${info.title} (Token #${ownerTokenIdx})`
-              : `Index ${idx}: ${info.title}`;
+              ? `Index ${utf16Idx}: ${info.title} (Token #${ownerTokenIdx})`
+              : `Index ${utf16Idx}: ${info.title}`;
 
           const charSpan = document.createElement("span");
           charSpan.className = "buf-char";
@@ -2898,7 +2954,7 @@ public:
 
           const idxSpan = document.createElement("span");
           idxSpan.className = "buf-idx";
-          idxSpan.textContent = String(idx);
+          idxSpan.textContent = String(utf16Idx);
 
           cell.append(charSpan, idxSpan);
           frag.appendChild(cell);
@@ -4596,19 +4652,14 @@ public:
         updateEditorChrome();
 
         try {
-          const res = await fetch("/run", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code, language: state.language })
-          });
-          const data = await res.json();
+          const data = analyzeCode(code, state.language);
 
           if (currentRequest !== state.requestId) return;
 
           state.sourceText = code;
           state.buffer = Array.isArray(data.buffer) ? data.buffer : [];
           state.tokens = Array.isArray(data.tokens) ? data.tokens : [];
-          state.tokenRanges = computeTokenRanges(code, state.tokens);
+          state.tokenRanges = computeTokenRanges(code, state.tokens, state.buffer);
           state.ast = data.ast ?? null;
           state.parserSupported =
             typeof data.parserSupported === "boolean"
@@ -4618,7 +4669,7 @@ public:
           state.collapsedAstPaths.clear();
           computeAstFindMatches(false);
 
-          setErrorState(!res.ok || data.error ? data.error || "Failed to lex source code." : null);
+          setErrorState(data.error ? data.error : null);
 
           if (
             state.activeCategory !== "all" &&
@@ -4633,7 +4684,7 @@ public:
           state.ast = null;
           state.parseError = null;
           computeAstFindMatches(false);
-          setErrorState(err instanceof Error ? err.message : "Network error while running lexer.");
+          setErrorState(err instanceof Error ? err.message : "Failed to analyze source code.");
           renderAllOutputs();
         } finally {
           if (currentRequest === state.requestId) {

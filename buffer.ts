@@ -1,23 +1,38 @@
+export interface BufferEntry {
+  char: string;
+  index: number;
+}
+
 export class InputBuffer {
-  private readonly chars: string[];
+  private readonly text: string;
+  private readonly entries: BufferEntry[];
   private pos: number = 0;
-  private readonly bufferOutput: string[] = [];
 
   constructor(text: string) {
-    this.chars = Array.from(text);
+    this.text = text;
+    this.entries = [];
+
+    let utf16Index = 0;
+    for (const ch of text) {
+      this.entries.push({ char: ch, index: utf16Index });
+      utf16Index += ch.length;
+    }
   }
 
-  nextChar(): string | null {
-    if (this.pos < this.chars.length) {
-      const ch = this.chars[this.pos];
-      this.bufferOutput.push(ch);
+  getText(): string {
+    return this.text;
+  }
+
+  nextChar(): BufferEntry | null {
+    if (this.pos < this.entries.length) {
+      const entry = this.entries[this.pos];
       this.pos += 1;
-      return ch;
+      return entry;
     }
     return null;
   }
 
-  getBuffer(): string[] {
-    return this.bufferOutput;
+  getBuffer(): BufferEntry[] {
+    return this.entries;
   }
 }

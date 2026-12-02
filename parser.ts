@@ -347,7 +347,10 @@ class PythonParser {
       if (
         tokens[i].category !== "comment" &&
         tokens[i].category !== "error" &&
-        tokens[i].type !== "ERROR"
+        tokens[i].type !== "ERROR" &&
+        tokens[i].type !== "NEWLINE" &&
+        tokens[i].type !== "INDENT" &&
+        tokens[i].type !== "DEDENT"
       ) {
         this.items.push({ token: tokens[i], index: i });
       }

@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["server.ts", "lexer.ts", "parser.ts", "buffer.ts"],
+  "include": ["client.ts", "dev-server.ts", "lexer.ts", "parser.ts", "buffer.ts"],
   "exclude": ["node_modules", "dist"]
 }

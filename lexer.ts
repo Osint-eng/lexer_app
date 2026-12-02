@@ -1,3 +1,5 @@
+import { InputBuffer } from "./buffer.js";
+
 export type SupportedLanguage = "python" | "c" | "cpp" | "java";
 
 export type TokenCategory =
@@ -8,6 +10,7 @@ export type TokenCategory =
   | "delimiter"
   | "comment"
   | "preprocessor"
+  | "annotation"
   | "error";
 
 export interface Token {
@@ -15,6 +18,8 @@ export interface Token {
   value: string;
   line: number;
   column: number;
+  startIndex: number;
+  endIndex: number;
   category: TokenCategory;
   message?: string;
 }
@@ -29,8 +34,12 @@ const DELIMITER_TYPES = new Set([
   "COMMA",
   "SEMICOLON",
   "COLON",
+  "ELLIPSIS",
   "DOT",
   "AT",
+  "NEWLINE",
+  "INDENT",
+  "DEDENT",
 ]);
 
 const LITERAL_TYPES = new Set(["NUMBER", "STRING", "CHAR"]);
@@ -210,13 +219,21 @@ const JAVA_KEYWORDS = new Set([
 interface LanguageConfig {
   keywords: Set<string>;
   regex: RegExp;
+  groupNames: readonly string[];
 }
 
-function buildRegex(specs: ReadonlyArray<readonly [string, string]>): RegExp {
-  return new RegExp(
-    specs.map(([name, pattern]) => `(?<${name}>${pattern})`).join("|"),
-    "gm",
-  );
+function buildLanguageConfig(
+  keywords: Set<string>,
+  specs: ReadonlyArray<readonly [string, string]>,
+): LanguageConfig {
+  return {
+    keywords,
+    regex: new RegExp(
+      specs.map(([name, pattern]) => `(?<${name}>${pattern})`).join("|"),
+      "gm",
+    ),
+    groupNames: specs.map(([name]) => name),
+  };
 }
 
 const COMMON_DELIMITERS: ReadonlyArray<readonly [string, string]> = [
@@ -229,6 +246,7 @@ const COMMON_DELIMITERS: ReadonlyArray<readonly [string, string]> = [
   ["COMMA", ","],
   ["SEMICOLON", ";"],
   ["COLON", ":"],
+  ["ELLIPSIS", "\\.\\.\\."],
   ["DOT", "\\."],
 ];
 
@@ -279,98 +297,95 @@ const JAVA_NUMBER = [
 ].join("|");
 
 const LANGUAGE_CONFIGS: Record<SupportedLanguage, LanguageConfig> = {
-  python: {
-    keywords: PYTHON_KEYWORDS,
-    regex: buildRegex([
-      ["NEWLINE", "\\n"],
-      ["SKIP", "[ \\t\\r]+"],
-      ["COMMENT", "#.*"],
-      [
-        "STRING",
-        '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*?"""|\'\'\'[\\s\\S]*?\'\'\'|(?!""")"(?:[^"\\\\\\r\\n]|\\\\.)*"|(?!\'\'\')\'(?:[^\'\\\\\\r\\n]|\\\\.)*\')',
-      ],
-      [
-        "UNTERM_TRIPLE_STRING",
-        '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*|\'\'\'[\\s\\S]*)',
-      ],
-      [
-        "UNTERM_STRING",
-        '(?:[fFrRbBuU]{1,2})?(?:"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?|\'(?:[^\'\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?)',
-      ],
-      ["NUMBER", PY_NUMBER],
-      ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
-      [
-        "OP",
-        "//=|\\*\\*=|:=|==|!=|<=|>=|<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|//|\\*\\*|<<|>>|->|[+\\-*/%=<>!&|^~]",
-      ],
-      ["AT", "@"],
-      ...COMMON_DELIMITERS,
-      ["MISMATCH", "."],
-    ]),
-  },
-  c: {
-    keywords: C_KEYWORDS,
-    regex: buildRegex([
-      ["NEWLINE", "\\n"],
-      ["PREPROC", "^[ \\t]*#[^\\n]*"],
-      ["SKIP", "[ \\t\\r]+"],
-      ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
-      ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
-      ["STRING", '"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
-      ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
-      ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
-      ["NUMBER", C_NUMBER],
-      ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
-      [
-        "OP",
-        "\\+\\+|--|->|==|!=|<=|>=|&&|\\|\\||<<=|>>=|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%=<>!&|^~?]",
-      ],
-      ...COMMON_DELIMITERS,
-      ["MISMATCH", "."],
-    ]),
-  },
-  cpp: {
-    keywords: CPP_KEYWORDS,
-    regex: buildRegex([
-      ["NEWLINE", "\\n"],
-      ["PREPROC", "^[ \\t]*#[^\\n]*"],
-      ["SKIP", "[ \\t\\r]+"],
-      ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
-      ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
-      ["STRING", '"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
-      ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
-      ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
-      ["NUMBER", CPP_NUMBER],
-      ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
-      [
-        "OP",
-        "::|\\+\\+|--|->|==|!=|<=|>=|&&|\\|\\||<<=|>>=|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%=<>!&|^~?]",
-      ],
-      ...COMMON_DELIMITERS,
-      ["MISMATCH", "."],
-    ]),
-  },
-  java: {
-    keywords: JAVA_KEYWORDS,
-    regex: buildRegex([
-      ["NEWLINE", "\\n"],
-      ["SKIP", "[ \\t\\r]+"],
-      ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
-      ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
-      ["ANNOTATION", "@[A-Za-z_][A-Za-z0-9_]*"],
-      ["STRING", '"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
-      ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
-      ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
-      ["NUMBER", JAVA_NUMBER],
-      ["IDENT", "[A-Za-z_$][A-Za-z0-9_$]*"],
-      [
-        "OP",
-        ">>>=|>>>|::|\\+\\+|--|->|==|!=|<=|>=|&&|\\|\\||<<=|>>=|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%=<>!&|^~?]",
-      ],
-      ...COMMON_DELIMITERS,
-      ["MISMATCH", "."],
-    ]),
-  },
+  python: buildLanguageConfig(PYTHON_KEYWORDS, [
+    ["NEWLINE", "\\n"],
+    ["LINE_CONT", "\\\\\\r?\\n"],
+    ["SKIP", "[ \\t\\r]+"],
+    ["COMMENT", "#.*"],
+    [
+      "STRING",
+      '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*?"""|\'\'\'[\\s\\S]*?\'\'\'|(?!""")"(?:[^"\\\\\\r\\n]|\\\\.)*"|(?!\'\'\')\'(?:[^\'\\\\\\r\\n]|\\\\.)*\')',
+    ],
+    [
+      "UNTERM_TRIPLE_STRING",
+      '(?:[fFrRbBuU]{1,2})?(?:"""[\\s\\S]*|\'\'\'[\\s\\S]*)',
+    ],
+    [
+      "UNTERM_STRING",
+      '(?:[fFrRbBuU]{1,2})?(?:"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?|\'(?:[^\'\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?)',
+    ],
+    ["NUMBER", PY_NUMBER],
+    ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
+    [
+      "OP",
+      "//=|\\*\\*=|<<=|>>=|:=|==|!=|<=|>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|@=|//|\\*\\*|<<|>>|->|[+\\-*/%=<>!&|^~]",
+    ],
+    ["AT", "@"],
+    ...COMMON_DELIMITERS,
+    ["MISMATCH", "."],
+  ]),
+  c: buildLanguageConfig(C_KEYWORDS, [
+    ["NEWLINE", "\\n"],
+    ["PREPROC", "^[ \\t]*#(?:[^\\\\\\n]|\\\\(?:\\r?\\n|[^\\r\\n]))*\\\\?"],
+    ["SKIP", "[ \\t\\r]+"],
+    ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
+    ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
+    ["STRING", '(?:u8|[LuU])?"(?:[^"\\\\\\r\\n]|\\\\.)*"'],
+    ["UNTERM_STRING", '(?:u8|[LuU])?"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
+    ["CHAR", "(?:u8|[LuU])?'(?:[^'\\\\\\r\\n]|\\\\.)*'"],
+    ["NUMBER", C_NUMBER],
+    ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
+    [
+      "OP",
+      "<<=|>>=|\\+\\+|--|->|==|!=|<=|>=|&&|\\|\\||<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%=<>!&|^~?]",
+    ],
+    ...COMMON_DELIMITERS,
+    ["MISMATCH", "."],
+  ]),
+  cpp: buildLanguageConfig(CPP_KEYWORDS, [
+    ["NEWLINE", "\\n"],
+    ["PREPROC", "^[ \\t]*#(?:[^\\\\\\n]|\\\\(?:\\r?\\n|[^\\r\\n]))*\\\\?"],
+    ["SKIP", "[ \\t\\r]+"],
+    ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
+    ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
+    [
+      "STRING",
+      '(?:u8|[LuU])?(?:R"(?<_cppRawDelim>[^()\\\\\\s]{0,16})\\([\\s\\S]*?\\)\\k<_cppRawDelim>"|"(?:[^"\\\\\\r\\n]|\\\\.)*")',
+    ],
+    ["UNTERM_RAW_STRING", '(?:u8|[LuU])?R"[^()\\\\\\s]{0,16}\\([\\s\\S]*'],
+    ["UNTERM_STRING", '(?:u8|[LuU])?"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
+    ["CHAR", "(?:u8|[LuU])?'(?:[^'\\\\\\r\\n]|\\\\.)*'"],
+    ["NUMBER", CPP_NUMBER],
+    ["IDENT", "[A-Za-z_][A-Za-z0-9_]*"],
+    [
+      "OP",
+      "<=>|->\\*|<<=|>>=|::|\\+\\+|--|->|\\.\\*|==|!=|<=|>=|&&|\\|\\||<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%=<>!&|^~?]",
+    ],
+    ...COMMON_DELIMITERS,
+    ["MISMATCH", "."],
+  ]),
+  java: buildLanguageConfig(JAVA_KEYWORDS, [
+    ["NEWLINE", "\\n"],
+    ["SKIP", "[ \\t\\r]+"],
+    ["COMMENT", "//.*|/\\*[\\s\\S]*?\\*/"],
+    ["UNTERM_COMMENT", "/\\*[\\s\\S]*"],
+    ["ANNOTATION", "@[A-Za-z_][A-Za-z0-9_]*"],
+    [
+      "STRING",
+      '"""(?:\\\\[\\s\\S]|(?!""")[\\s\\S])*"""|(?!""")"(?:[^"\\\\\\r\\n]|\\\\.)*"',
+    ],
+    ["UNTERM_TEXT_BLOCK", '"""[\\s\\S]*'],
+    ["UNTERM_STRING", '"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*\\\\?'],
+    ["CHAR", "'(?:[^'\\\\]|\\\\.)*'"],
+    ["NUMBER", JAVA_NUMBER],
+    ["IDENT", "[A-Za-z_$][A-Za-z0-9_$]*"],
+    [
+      "OP",
+      ">>>=|>>>|<<=|>>=|::|\\+\\+|--|->|==|!=|<=|>=|&&|\\|\\||<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%=<>!&|^~?]",
+    ],
+    ...COMMON_DELIMITERS,
+    ["MISMATCH", "."],
+  ]),
 };
 
 export function isSupportedLanguage(value: unknown): value is SupportedLanguage {
@@ -380,6 +395,8 @@ export function isSupportedLanguage(value: unknown): value is SupportedLanguage 
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   UNTERM_COMMENT: "Unterminated block comment",
   UNTERM_TRIPLE_STRING: "Unterminated triple-quoted string literal",
+  UNTERM_RAW_STRING: "Unterminated raw string literal",
+  UNTERM_TEXT_BLOCK: "Unterminated text block",
   UNTERM_STRING: "Unterminated string literal",
 };
 
@@ -389,19 +406,47 @@ function classifyCategory(kind: string, isKeyword: boolean): TokenCategory {
   if (LITERAL_TYPES.has(kind)) return "literal";
   if (kind === "OP") return "operator";
   if (kind === "COMMENT") return "comment";
-  if (kind === "PREPROC" || kind === "ANNOTATION") return "preprocessor";
+  if (kind === "PREPROC") return "preprocessor";
+  if (kind === "ANNOTATION") return "annotation";
   if (DELIMITER_TYPES.has(kind)) return "delimiter";
   if (kind === "MISMATCH" || kind in ERROR_MESSAGES) return "error";
   return "identifier";
 }
 
+function measurePythonIndent(ws: string): number {
+  let col = 0;
+  for (const ch of ws) {
+    if (ch === "\t") {
+      col = (Math.floor(col / 8) + 1) * 8;
+    } else if (ch === " ") {
+      col += 1;
+    }
+  }
+  return col;
+}
+
 export function* lex(
-  text: string,
+  input: string | InputBuffer,
   language: SupportedLanguage = "python",
 ): Generator<Token> {
+  const buffer = input instanceof InputBuffer ? input : new InputBuffer(input);
+  const text = buffer.getText();
   const config = LANGUAGE_CONFIGS[language];
   let line = 1;
   let lineStart = 0;
+
+  // Python indentation and logical-line state
+  const isPython = language === "python";
+  const indentStack: number[] = [0];
+  let parenDepth = 0;
+  let atLogicalLineStart = true;
+  let inPhysicalLineStart = true;
+  let inContinuation = false;
+  let hasTokensInLogicalLine = false;
+  let pendingIndentWs = "";
+  let pendingIndentStart = 0;
+
+  const { groupNames } = config;
 
   for (const match of text.matchAll(config.regex)) {
     const groups = match.groups;
@@ -409,7 +454,9 @@ export function* lex(
 
     let kind: string | undefined;
     let value: string | undefined;
-    for (const [name, matchedValue] of Object.entries(groups)) {
+    for (let i = 0; i < groupNames.length; i++) {
+      const name = groupNames[i];
+      const matchedValue = groups[name];
       if (matchedValue !== undefined) {
         kind = name;
         value = matchedValue;
@@ -422,20 +469,126 @@ export function* lex(
     const start = match.index ?? 0;
     let column = start - lineStart + 1;
 
+    if (kind === "LINE_CONT") {
+      line += 1;
+      lineStart = start + match[0].length;
+      if (isPython) {
+        inContinuation = true;
+        inPhysicalLineStart = true;
+      }
+      continue;
+    }
+
     if (kind === "NEWLINE") {
+      if (isPython) {
+        if (parenDepth === 0) {
+          if (hasTokensInLogicalLine) {
+            yield {
+              type: "NEWLINE",
+              value,
+              line,
+              column,
+              startIndex: start,
+              endIndex: start + value.length,
+              category: classifyCategory("NEWLINE", false),
+            };
+          }
+          atLogicalLineStart = true;
+          pendingIndentWs = "";
+          pendingIndentStart = start + match[0].length;
+          hasTokensInLogicalLine = false;
+        }
+        inContinuation = false;
+        inPhysicalLineStart = true;
+      }
       line += 1;
       lineStart = start + match[0].length;
       continue;
     }
 
     if (kind === "SKIP") {
+      if (isPython && inPhysicalLineStart && atLogicalLineStart && !inContinuation) {
+        if (pendingIndentWs.length === 0) {
+          pendingIndentStart = start;
+        }
+        pendingIndentWs += value;
+      }
       continue;
     }
 
+    let tokenStart = start;
     if (kind === "PREPROC") {
       const trimmed = value.replace(/^[ \t]+/, "");
-      column += value.length - trimmed.length;
+      const leadingWs = value.length - trimmed.length;
+      column += leadingWs;
+      tokenStart += leadingWs;
       value = trimmed;
+    }
+
+    if (isPython) {
+      if (kind === "COMMENT") {
+        // Comment-only lines must not emit INDENT/DEDENT or NEWLINE
+        inPhysicalLineStart = false;
+      } else {
+        if (atLogicalLineStart && parenDepth === 0) {
+          const indent = measurePythonIndent(pendingIndentWs);
+          const currentIndent = indentStack[indentStack.length - 1];
+
+          if (indent > currentIndent) {
+            indentStack.push(indent);
+            const indentStart = pendingIndentWs.length > 0 ? pendingIndentStart : start;
+            yield {
+              type: "INDENT",
+              value: pendingIndentWs,
+              line,
+              column: 1,
+              startIndex: indentStart,
+              endIndex: indentStart + pendingIndentWs.length,
+              category: classifyCategory("INDENT", false),
+            };
+          } else if (indent < currentIndent) {
+            while (
+              indentStack.length > 1 &&
+              indentStack[indentStack.length - 1] > indent
+            ) {
+              indentStack.pop();
+              yield {
+                type: "DEDENT",
+                value: "",
+                line,
+                column: 1,
+                startIndex: lineStart,
+                endIndex: lineStart,
+                category: classifyCategory("DEDENT", false),
+              };
+            }
+            if (indentStack[indentStack.length - 1] !== indent) {
+              const errStart = pendingIndentWs.length > 0 ? pendingIndentStart : lineStart;
+              yield {
+                type: "ERROR",
+                value: pendingIndentWs,
+                line,
+                column: 1,
+                startIndex: errStart,
+                endIndex: errStart + pendingIndentWs.length,
+                category: "error",
+                message: `Unindent does not match any outer indentation level at line ${line}`,
+              };
+            }
+          }
+        }
+
+        atLogicalLineStart = false;
+        inPhysicalLineStart = false;
+        inContinuation = false;
+        hasTokensInLogicalLine = true;
+
+        if (kind === "LPAREN" || kind === "LBRACKET" || kind === "LBRACE") {
+          parenDepth += 1;
+        } else if (kind === "RPAREN" || kind === "RBRACKET" || kind === "RBRACE") {
+          parenDepth = Math.max(0, parenDepth - 1);
+        }
+      }
     }
 
     const errorMessage =
@@ -449,6 +602,8 @@ export function* lex(
         value,
         line,
         column,
+        startIndex: tokenStart,
+        endIndex: tokenStart + value.length,
         category: classifyCategory(kind, false),
         message: errorMessage,
       };
@@ -462,6 +617,8 @@ export function* lex(
         value,
         line,
         column,
+        startIndex: tokenStart,
+        endIndex: tokenStart + value.length,
         category,
       };
     }
@@ -477,6 +634,34 @@ export function* lex(
       if (lastNewlineOffset !== -1) {
         lineStart = start + lastNewlineOffset + 1;
       }
+    }
+  }
+
+  if (isPython) {
+    if (hasTokensInLogicalLine) {
+      const eofColumn = text.length - lineStart + 1;
+      yield {
+        type: "NEWLINE",
+        value: "",
+        line,
+        column: eofColumn,
+        startIndex: text.length,
+        endIndex: text.length,
+        category: classifyCategory("NEWLINE", false),
+      };
+    }
+
+    while (indentStack.length > 1) {
+      indentStack.pop();
+      yield {
+        type: "DEDENT",
+        value: "",
+        line,
+        column: 1,
+        startIndex: text.length,
+        endIndex: text.length,
+        category: classifyCategory("DEDENT", false),
+      };
     }
   }
 }

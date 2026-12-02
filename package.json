@@ -4,18 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
-    "lint": "tsc --noEmit"
-  },
-  "dependencies": {
-    "express": "^4.21.2"
+    "dev": "tsx dev-server.ts",
+    "build": "esbuild client.ts --bundle --format=esm --minify --sourcemap --outfile=public/bundle.js",
+    "start": "tsx dev-server.ts --serve-only",
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
   }
 }
