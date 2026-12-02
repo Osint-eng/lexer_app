@@ -93,27 +93,31 @@
     /* Subtle dark scrollbars */
     textarea#code,
     .buffer-grid,
-    .table-wrap {
+    .table-wrap,
+    .ast-tree {
       scrollbar-width: thin;
       scrollbar-color: var(--border-strong) transparent;
     }
 
     textarea#code::-webkit-scrollbar,
     .buffer-grid::-webkit-scrollbar,
-    .table-wrap::-webkit-scrollbar {
+    .table-wrap::-webkit-scrollbar,
+    .ast-tree::-webkit-scrollbar {
       width: 10px;
       height: 10px;
     }
 
     textarea#code::-webkit-scrollbar-track,
     .buffer-grid::-webkit-scrollbar-track,
-    .table-wrap::-webkit-scrollbar-track {
+    .table-wrap::-webkit-scrollbar-track,
+    .ast-tree::-webkit-scrollbar-track {
       background: transparent;
     }
 
     textarea#code::-webkit-scrollbar-thumb,
     .buffer-grid::-webkit-scrollbar-thumb,
-    .table-wrap::-webkit-scrollbar-thumb {
+    .table-wrap::-webkit-scrollbar-thumb,
+    .ast-tree::-webkit-scrollbar-thumb {
       background: var(--border-strong);
       border-radius: 999px;
       border: 2px solid transparent;
@@ -564,9 +568,29 @@
       will-change: transform;
     }
 
-    .hl-token.is-selected {
-      background: rgba(88, 214, 189, 0.22);
-      border-radius: 3px;
+    .hl-selected {
+      background: rgba(88, 214, 189, 0.2);
+      box-shadow: inset 0 1px 0 rgba(88, 214, 189, 0.45),
+        inset 0 -1px 0 rgba(88, 214, 189, 0.45);
+    }
+
+    .hl-selected.is-sel-start {
+      border-top-left-radius: 3px;
+      border-bottom-left-radius: 3px;
+      box-shadow: inset 0 1px 0 rgba(88, 214, 189, 0.45),
+        inset 0 -1px 0 rgba(88, 214, 189, 0.45),
+        inset 1px 0 0 rgba(88, 214, 189, 0.45);
+    }
+
+    .hl-selected.is-sel-end {
+      border-top-right-radius: 3px;
+      border-bottom-right-radius: 3px;
+      box-shadow: inset 0 1px 0 rgba(88, 214, 189, 0.45),
+        inset 0 -1px 0 rgba(88, 214, 189, 0.45),
+        inset -1px 0 0 rgba(88, 214, 189, 0.45);
+    }
+
+    .hl-selected.is-sel-start.is-sel-end {
       box-shadow: inset 0 0 0 1px rgba(88, 214, 189, 0.55);
     }
 
@@ -1149,6 +1173,165 @@
       transition: width 200ms var(--ease-out);
     }
 
+    /* Abstract Syntax Tree */
+    .panel.is-loading .ast-tree {
+      opacity: 0.55;
+      transition: opacity 150ms var(--ease-out);
+    }
+
+    .ast-error-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 13px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 8px;
+      color: var(--error-text);
+      font-size: 12.5px;
+    }
+
+    .ast-error-banner.visible {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ast-tree {
+      max-height: 440px;
+      overflow: auto;
+      padding: 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      transition: opacity 150ms var(--ease-out);
+    }
+
+    .ast-branch {
+      position: relative;
+    }
+
+    .ast-children {
+      margin-left: 11px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .ast-children[hidden] {
+      display: none;
+    }
+
+    .ast-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      padding: 4px 8px;
+      margin: 1px 0;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 120ms var(--ease-out),
+        border-color 120ms var(--ease-out);
+    }
+
+    .ast-row:hover {
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .ast-row.is-selected {
+      background: var(--accent-soft);
+      border-color: rgba(88, 214, 189, 0.42);
+    }
+
+    .ast-row:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .ast-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 140ms var(--ease-out),
+        color 140ms var(--ease-out),
+        background-color 140ms var(--ease-out);
+    }
+
+    .ast-toggle:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+    }
+
+    .ast-toggle[aria-expanded="false"] svg {
+      transform: rotate(-90deg);
+    }
+
+    .ast-leaf-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      color: var(--border-strong);
+      font-size: 11px;
+      user-select: none;
+    }
+
+    .ast-role {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ast-type {
+      font-weight: 600;
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ast-kind-decl { color: var(--cat-keyword); border-color: rgba(88, 214, 189, 0.25); background: rgba(88, 214, 189, 0.09); }
+    .ast-kind-flow { color: var(--cat-operator); border-color: rgba(196, 160, 245, 0.25); background: rgba(196, 160, 245, 0.09); }
+    .ast-kind-stmt { color: #7dc4ff; border-color: rgba(125, 196, 255, 0.24); background: rgba(125, 196, 255, 0.08); }
+    .ast-kind-expr { color: var(--cat-identifier); border-color: rgba(138, 180, 248, 0.24); background: rgba(138, 180, 248, 0.08); }
+    .ast-kind-leaf { color: var(--cat-literal); border-color: rgba(229, 184, 105, 0.25); background: rgba(229, 184, 105, 0.08); }
+
+    .ast-summary {
+      color: var(--text-secondary);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .ast-loc {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     /* Empty & Loading States */
     .empty-state {
       width: 100%;
@@ -1535,6 +1718,27 @@
           <div id="stats-grid" class="token-stats-grid"></div>
         </div>
       </section>
+
+      <section id="ast-panel" class="panel" aria-labelledby="ast-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 id="ast-heading" class="panel-title">04. Abstract Syntax Tree</h2>
+            <span id="ast-meta" class="meta-line">0 nodes</span>
+          </div>
+          <div class="panel-actions">
+            <button type="button" id="ast-expand-btn" class="btn-secondary" disabled>Expand All</button>
+            <button type="button" id="ast-collapse-btn" class="btn-secondary" disabled>Collapse All</button>
+            <button type="button" id="ast-copy-btn" class="btn-secondary" title="Copy AST as JSON" disabled>Copy AST</button>
+          </div>
+        </div>
+
+        <div id="ast-error-banner" class="ast-error-banner" role="alert">
+          <span class="error-label">Parse Error:</span>
+          <span id="ast-error-message"></span>
+        </div>
+
+        <div id="ast-tree" class="ast-tree" role="tree" aria-label="Abstract Syntax Tree"></div>
+      </section>
     </div>
   </main>
 
@@ -1599,10 +1803,15 @@ public:
         buffer: [],
         tokens: [],
         tokenRanges: [],
+        ast: null,
+        parserSupported: true,
+        parseError: null,
         activeCategory: "all",
         hiddenCategories: new Set(),
         categoryDrawerOpen: false,
-        selectedTokenIndex: null,
+        selectedTokenRange: null,
+        selectedAstPath: null,
+        collapsedAstPaths: new Set(),
         activeLine: null,
         findCurrentLine: null,
         errorLine: null,
@@ -1645,6 +1854,7 @@ public:
         tokenMeta: document.getElementById("token-meta"),
         bufferPanel: document.getElementById("buffer-panel"),
         tokensPanel: document.getElementById("tokens-panel"),
+        astPanel: document.getElementById("ast-panel"),
         selectionBar: document.getElementById("selection-bar"),
         selectionSummary: document.getElementById("selection-summary"),
         clearSelectionBtn: document.getElementById("clear-selection-btn"),
@@ -1654,6 +1864,13 @@ public:
         statsGrid: document.getElementById("stats-grid"),
         filterBar: document.getElementById("filter-bar"),
         tokenBody: document.getElementById("token-body"),
+        astMeta: document.getElementById("ast-meta"),
+        astExpandBtn: document.getElementById("ast-expand-btn"),
+        astCollapseBtn: document.getElementById("ast-collapse-btn"),
+        astCopyBtn: document.getElementById("ast-copy-btn"),
+        astErrorBanner: document.getElementById("ast-error-banner"),
+        astErrorMessage: document.getElementById("ast-error-message"),
+        astTree: document.getElementById("ast-tree"),
         errorBanner: document.getElementById("error-banner"),
         errorMessage: document.getElementById("error-message"),
         langNotes: document.getElementById("lang-notes")
@@ -1973,6 +2190,16 @@ public:
         }
       }
 
+      function getSelectedUtf16Span(isSynced) {
+        if (!isSynced || !state.selectedTokenRange) return null;
+        const { start, end } = state.selectedTokenRange;
+        const startRange = state.tokenRanges[start - 1];
+        const endRange = state.tokenRanges[end - 1];
+        if (!startRange || !endRange) return null;
+        if (startRange.utf16Start >= endRange.utf16End) return null;
+        return { start: startRange.utf16Start, end: endRange.utf16End };
+      }
+
       function renderCodeHighlight() {
         const text = dom.code.value;
         const target = dom.codeHighlightContent;
@@ -1986,8 +2213,9 @@ public:
 
         const { tokens, ranges: tokenRanges, isSynced } = getDisplayTokenData(text);
         const matches = state.findMatches;
+        const selSpan = getSelectedUtf16Span(isSynced);
 
-        if (tokens.length === 0 && matches.length === 0) {
+        if (tokens.length === 0 && matches.length === 0 && !selSpan) {
           target.textContent = text.endsWith("\n") ? text + "\u200b" : text;
           syncEditorLayout();
           syncEditorScroll();
@@ -2006,6 +2234,10 @@ public:
             boundaries.add(m.start);
             boundaries.add(m.end);
           }
+        }
+        if (selSpan && selSpan.start >= 0 && selSpan.end <= text.length) {
+          boundaries.add(selSpan.start);
+          boundaries.add(selSpan.end);
         }
 
         const points = Array.from(boundaries).sort((a, b) => a - b);
@@ -2039,18 +2271,23 @@ public:
               ? matchPtr
               : -1;
 
+          const inSelection =
+            selSpan !== null && selSpan.start <= segStart && selSpan.end >= segEnd;
+
           const slice = text.slice(segStart, segEnd);
 
-          if (activeTokIdx === -1 && activeMatchIdx === -1) {
+          if (activeTokIdx === -1 && activeMatchIdx === -1 && !inSelection) {
             frag.appendChild(document.createTextNode(slice));
           } else {
             const span = document.createElement("span");
             const classes = [];
             if (activeTokIdx !== -1) {
               classes.push("hl-token", `cat-${tokens[activeTokIdx].category}`);
-              if (isSynced && state.selectedTokenIndex === activeTokIdx + 1) {
-                classes.push("is-selected");
-              }
+            }
+            if (inSelection) {
+              classes.push("hl-selected");
+              if (segStart === selSpan.start) classes.push("is-sel-start");
+              if (segEnd === selSpan.end) classes.push("is-sel-end");
             }
             if (activeMatchIdx !== -1) {
               const match = matches[activeMatchIdx];
@@ -2147,8 +2384,10 @@ public:
         dom.runBtn.textContent = loading ? "Running..." : "Run Lexer";
         dom.bufferPanel.classList.toggle("is-loading", loading);
         dom.tokensPanel.classList.toggle("is-loading", loading);
+        dom.astPanel.classList.toggle("is-loading", loading);
         dom.bufferPanel.setAttribute("aria-busy", String(loading));
         dom.tokensPanel.setAttribute("aria-busy", String(loading));
+        dom.astPanel.setAttribute("aria-busy", String(loading));
 
         if (loading && state.buffer.length === 0 && state.tokens.length === 0) {
           dom.buffer.innerHTML = `
@@ -2168,32 +2407,55 @@ public:
               </td>
             </tr>
           `;
+          dom.astTree.innerHTML = `
+            <div class="skeleton-stack" aria-hidden="true">
+              <div class="skeleton-line" style="width: 88%"></div>
+              <div class="skeleton-line" style="width: 72%"></div>
+            </div>
+          `;
         }
       }
 
       /* ---------- Buffer & Token Stream Rendering ---------- */
 
+      function getSelectedBufferSpan() {
+        if (!state.selectedTokenRange) return null;
+        const { start, end } = state.selectedTokenRange;
+        const startRange = state.tokenRanges[start - 1];
+        const endRange = state.tokenRanges[end - 1];
+        if (!startRange || !endRange) return null;
+        return { start: startRange.start, end: endRange.end };
+      }
+
       function renderSelectionBar() {
-        if (state.selectedTokenIndex === null) {
+        if (!state.selectedTokenRange) {
           dom.selectionBar.classList.remove("visible");
           dom.selectionSummary.textContent = "";
           return;
         }
 
-        const idx = state.selectedTokenIndex - 1;
-        const tok = state.tokens[idx];
-        const range = state.tokenRanges[idx];
-        if (!tok || !range) {
+        const { start, end, label } = state.selectedTokenRange;
+        const bufSpan = getSelectedBufferSpan();
+        if (!bufSpan) {
           dom.selectionBar.classList.remove("visible");
           return;
         }
 
-        const endIdx = Math.max(range.start, range.end - 1);
-        const spanText = range.start === endIdx ? `#${range.start}` : `#${range.start}–${endIdx}`;
-        const compactVal = tok.value.replace(/\n/g, "\\n");
-        const displayVal = compactVal.length > 22 ? compactVal.slice(0, 22) + "…" : compactVal;
+        const endIdx = Math.max(bufSpan.start, bufSpan.end - 1);
+        const charSpan = bufSpan.start === endIdx ? `#${bufSpan.start}` : `#${bufSpan.start}–${endIdx}`;
 
-        dom.selectionSummary.textContent = `${tok.type} "${displayVal}" (${spanText})`;
+        if (label) {
+          dom.selectionSummary.textContent = `${label} (${charSpan})`;
+        } else {
+          const tok = state.tokens[start - 1];
+          if (!tok) {
+            dom.selectionBar.classList.remove("visible");
+            return;
+          }
+          const compactVal = tok.value.replace(/\n/g, "\\n");
+          const displayVal = compactVal.length > 22 ? compactVal.slice(0, 22) + "…" : compactVal;
+          dom.selectionSummary.textContent = `${tok.type} "${displayVal}" (${charSpan})`;
+        }
         dom.selectionBar.classList.add("visible");
       }
 
@@ -2211,10 +2473,7 @@ public:
           return;
         }
 
-        const activeRange =
-          state.selectedTokenIndex !== null
-            ? state.tokenRanges[state.selectedTokenIndex - 1] ?? null
-            : null;
+        const activeRange = getSelectedBufferSpan();
 
         const charToTokenIdx = new Int32Array(chars.length);
         for (let t = 0; t < state.tokenRanges.length; t++) {
@@ -2317,12 +2576,14 @@ public:
               state.hiddenCategories.delete(key);
             }
             state.activeCategory = key;
-            state.selectedTokenIndex = null;
+            state.selectedTokenRange = null;
+            state.selectedAstPath = null;
             renderCodeHighlight();
             renderCategoryVisibility();
             renderStatsAndFilters();
             renderTokens();
             renderBuffer(false);
+            renderAst();
           });
           filterFrag.appendChild(btn);
         }
@@ -2349,12 +2610,14 @@ public:
             if (count === 0) return;
             state.hiddenCategories.delete(key);
             state.activeCategory = state.activeCategory === key ? "all" : key;
-            state.selectedTokenIndex = null;
+            state.selectedTokenRange = null;
+            state.selectedAstPath = null;
             renderCodeHighlight();
             renderCategoryVisibility();
             renderStatsAndFilters();
             renderTokens();
             renderBuffer(false);
+            renderAst();
           });
 
           const top = document.createElement("div");
@@ -2436,10 +2699,19 @@ public:
               if (state.activeCategory === key) {
                 state.activeCategory = "all";
               }
-              if (state.selectedTokenIndex !== null) {
-                const selectedTok = state.tokens[state.selectedTokenIndex - 1];
-                if (selectedTok && selectedTok.category === key) {
-                  state.selectedTokenIndex = null;
+              if (state.selectedTokenRange) {
+                const { start, end } = state.selectedTokenRange;
+                let anyInHidden = false;
+                for (let t = start; t <= end; t++) {
+                  const selectedTok = state.tokens[t - 1];
+                  if (selectedTok && selectedTok.category === key) {
+                    anyInHidden = true;
+                    break;
+                  }
+                }
+                if (anyInHidden) {
+                  state.selectedTokenRange = null;
+                  state.selectedAstPath = null;
                 }
               }
             }
@@ -2448,6 +2720,7 @@ public:
             renderStatsAndFilters();
             renderTokens();
             renderBuffer(false);
+            renderAst();
           });
           frag.appendChild(btn);
         }
@@ -2534,12 +2807,16 @@ public:
         let selectedRowEl = null;
 
         for (const { tok, idx } of visible) {
+          const isSelected =
+            state.selectedTokenRange !== null &&
+            idx >= state.selectedTokenRange.start &&
+            idx <= state.selectedTokenRange.end;
           const tr = document.createElement("tr");
-          tr.className = "token-row" + (state.selectedTokenIndex === idx ? " selected" : "");
+          tr.className = "token-row" + (isSelected ? " selected" : "");
           tr.tabIndex = 0;
-          tr.setAttribute("aria-selected", String(state.selectedTokenIndex === idx));
+          tr.setAttribute("aria-selected", String(isSelected));
 
-          if (state.selectedTokenIndex === idx) selectedRowEl = tr;
+          if (isSelected && !selectedRowEl) selectedRowEl = tr;
 
           const handleSelect = () => selectToken(idx, true, true, false, true);
           tr.addEventListener("click", handleSelect);
@@ -2586,6 +2863,362 @@ public:
         }
       }
 
+      /* ---------- AST Tree Rendering ---------- */
+
+      function getAstNodeKindClass(type) {
+        if (type === "Program" || type === "FunctionDef" || type === "Param") {
+          return "ast-kind-decl";
+        }
+        if (
+          type === "If" ||
+          type === "While" ||
+          type === "For" ||
+          type === "Return" ||
+          type === "Break" ||
+          type === "Continue" ||
+          type === "Pass"
+        ) {
+          return "ast-kind-flow";
+        }
+        if (type === "Assign" || type === "AugAssign" || type === "ExprStmt") {
+          return "ast-kind-stmt";
+        }
+        if (type === "Identifier" || type === "Literal") {
+          return "ast-kind-leaf";
+        }
+        return "ast-kind-expr";
+      }
+
+      function describeAstNode(node) {
+        switch (node.type) {
+          case "Program":
+            return {
+              summary: `${node.body.length} ${node.body.length === 1 ? "statement" : "statements"}`,
+              children: node.body.map((stmt, i) => ({ role: `[${i}]`, node: stmt }))
+            };
+          case "FunctionDef": {
+            const sig = `${node.name}(${node.params.map((p) => p.name).join(", ")})`;
+            const children = [
+              ...node.params.map((p, i) => ({ role: `param ${i}:`, node: p })),
+              ...node.body.map((stmt) => ({ role: "body:", node: stmt }))
+            ];
+            return { summary: sig, children };
+          }
+          case "Param":
+            return {
+              summary: node.name,
+              children: node.defaultValue
+                ? [{ role: "default:", node: node.defaultValue }]
+                : []
+            };
+          case "If": {
+            const children = [
+              { role: "test:", node: node.test },
+              ...node.body.map((stmt) => ({ role: "then:", node: stmt })),
+              ...node.orelse.map((stmt) => ({
+                role: stmt.type === "If" ? "elif:" : "else:",
+                node: stmt
+              }))
+            ];
+            return { summary: "conditional", children };
+          }
+          case "While":
+            return {
+              summary: "loop",
+              children: [
+                { role: "test:", node: node.test },
+                ...node.body.map((stmt) => ({ role: "body:", node: stmt }))
+              ]
+            };
+          case "For":
+            return {
+              summary: `${node.target.name} in ...`,
+              children: [
+                { role: "target:", node: node.target },
+                { role: "iter:", node: node.iter },
+                ...node.body.map((stmt) => ({ role: "body:", node: stmt }))
+              ]
+            };
+          case "Assign":
+            return {
+              summary: "=",
+              children: [
+                { role: "target:", node: node.target },
+                { role: "value:", node: node.value }
+              ]
+            };
+          case "AugAssign":
+            return {
+              summary: `op: ${node.operator}`,
+              children: [
+                { role: "target:", node: node.target },
+                { role: "value:", node: node.value }
+              ]
+            };
+          case "Return":
+            return {
+              summary: node.value ? "" : "void",
+              children: node.value ? [{ role: "value:", node: node.value }] : []
+            };
+          case "ExprStmt":
+            return {
+              summary: "expression",
+              children: [{ role: "expr:", node: node.expression }]
+            };
+          case "BinOp":
+            return {
+              summary: `op: ${node.operator}`,
+              children: [
+                { role: "left:", node: node.left },
+                { role: "right:", node: node.right }
+              ]
+            };
+          case "UnaryOp":
+            return {
+              summary: `op: ${node.operator}`,
+              children: [{ role: "operand:", node: node.operand }]
+            };
+          case "Call":
+            return {
+              summary: `${node.args.length} ${node.args.length === 1 ? "arg" : "args"}`,
+              children: [
+                { role: "callee:", node: node.callee },
+                ...node.args.map((arg, i) => ({ role: `arg ${i}:`, node: arg }))
+              ]
+            };
+          case "Attribute":
+            return {
+              summary: `.${node.property}`,
+              children: [{ role: "object:", node: node.object }]
+            };
+          case "Subscript":
+            return {
+              summary: "[index]",
+              children: [
+                { role: "object:", node: node.object },
+                { role: "index:", node: node.index }
+              ]
+            };
+          case "List":
+            return {
+              summary: `${node.elements.length} ${node.elements.length === 1 ? "item" : "items"}`,
+              children: node.elements.map((el, i) => ({ role: `[${i}]`, node: el }))
+            };
+          case "Identifier":
+            return { summary: node.name, children: [] };
+          case "Literal":
+            return { summary: `${node.raw} (${node.kind})`, children: [] };
+          default:
+            return { summary: "", children: [] };
+        }
+      }
+
+      function countAstNodes(node) {
+        if (!node) return 0;
+        const { children } = describeAstNode(node);
+        let total = 1;
+        for (const child of children) {
+          total += countAstNodes(child.node);
+        }
+        return total;
+      }
+
+      function collectExpandableAstPaths(node, path = "0", out = []) {
+        if (!node) return out;
+        const { children } = describeAstNode(node);
+        if (children.length > 0) {
+          out.push(path);
+          children.forEach((child, i) => {
+            collectExpandableAstPaths(child.node, `${path}.${i}`, out);
+          });
+        }
+        return out;
+      }
+
+      function formatAstLoc(loc) {
+        if (!loc) return "";
+        if (loc.startLine === loc.endLine) {
+          return `L${loc.startLine}:${loc.startColumn}`;
+        }
+        return `L${loc.startLine}–${loc.endLine}`;
+      }
+
+      function buildAstNodeElement(node, role, path, depth) {
+        const { summary, children } = describeAstNode(node);
+        const hasChildren = children.length > 0;
+        const isCollapsed = hasChildren && state.collapsedAstPaths.has(path);
+        const isSelected = state.selectedAstPath === path;
+
+        const branch = document.createElement("div");
+        branch.className = "ast-branch";
+
+        const row = document.createElement("div");
+        row.className = "ast-row" + (isSelected ? " selected is-selected" : "");
+        row.tabIndex = 0;
+        row.setAttribute("role", "treeitem");
+        row.setAttribute("aria-level", String(depth + 1));
+        row.setAttribute("aria-selected", String(isSelected));
+        if (hasChildren) {
+          row.setAttribute("aria-expanded", String(!isCollapsed));
+        }
+
+        if (hasChildren) {
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "ast-toggle";
+          toggle.setAttribute("aria-expanded", String(!isCollapsed));
+          toggle.setAttribute("aria-label", isCollapsed ? `Expand ${node.type}` : `Collapse ${node.type}`);
+          toggle.innerHTML = `
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          `;
+          toggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.collapsedAstPaths.has(path)) {
+              state.collapsedAstPaths.delete(path);
+            } else {
+              state.collapsedAstPaths.add(path);
+            }
+            renderAst();
+          });
+          row.appendChild(toggle);
+        } else {
+          const dot = document.createElement("span");
+          dot.className = "ast-leaf-dot";
+          dot.setAttribute("aria-hidden", "true");
+          dot.textContent = "•";
+          row.appendChild(dot);
+        }
+
+        if (role) {
+          const roleSpan = document.createElement("span");
+          roleSpan.className = "ast-role";
+          roleSpan.textContent = role;
+          row.appendChild(roleSpan);
+        }
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = `ast-type ${getAstNodeKindClass(node.type)}`;
+        typeBadge.textContent = node.type;
+        row.appendChild(typeBadge);
+
+        if (summary) {
+          const summarySpan = document.createElement("span");
+          summarySpan.className = "ast-summary";
+          summarySpan.title = summary;
+          summarySpan.textContent = summary;
+          row.appendChild(summarySpan);
+        }
+
+        const locText = formatAstLoc(node.loc);
+        if (locText) {
+          const locSpan = document.createElement("span");
+          locSpan.className = "ast-loc";
+          locSpan.textContent = locText;
+          row.appendChild(locSpan);
+        }
+
+        const handleSelect = () => selectAstNode(node, path, summary);
+        row.addEventListener("click", handleSelect);
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleSelect();
+          } else if (hasChildren && e.key === "ArrowRight" && isCollapsed) {
+            e.preventDefault();
+            state.collapsedAstPaths.delete(path);
+            renderAst();
+          } else if (hasChildren && e.key === "ArrowLeft" && !isCollapsed) {
+            e.preventDefault();
+            state.collapsedAstPaths.add(path);
+            renderAst();
+          }
+        });
+
+        branch.appendChild(row);
+
+        if (hasChildren) {
+          const childrenWrap = document.createElement("div");
+          childrenWrap.className = "ast-children";
+          childrenWrap.setAttribute("role", "group");
+          childrenWrap.hidden = isCollapsed;
+
+          children.forEach((child, i) => {
+            childrenWrap.appendChild(
+              buildAstNodeElement(child.node, child.role, `${path}.${i}`, depth + 1)
+            );
+          });
+
+          branch.appendChild(childrenWrap);
+        }
+
+        return branch;
+      }
+
+      function renderAst() {
+        const hasAst = state.ast !== null;
+        const expandableCount = hasAst ? collectExpandableAstPaths(state.ast).length : 0;
+
+        dom.astExpandBtn.disabled = !hasAst || expandableCount === 0;
+        dom.astCollapseBtn.disabled = !hasAst || expandableCount === 0;
+        dom.astCopyBtn.disabled = !hasAst;
+
+        if (state.parseError) {
+          dom.astErrorMessage.textContent = state.parseError;
+          dom.astErrorBanner.classList.add("visible");
+        } else {
+          dom.astErrorMessage.textContent = "";
+          dom.astErrorBanner.classList.remove("visible");
+        }
+
+        dom.astTree.innerHTML = "";
+
+        if (!state.parserSupported) {
+          const langLabel =
+            state.language === "cpp"
+              ? "C++"
+              : state.language.toUpperCase();
+          dom.astMeta.textContent = `Python only (currently ${langLabel})`;
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.innerHTML = `<span>AST parsing is currently implemented for <strong>Python</strong>. Switch to Python to inspect the syntax tree—the parser dispatcher in <code>parser.ts</code> is ready for ${langLabel} support next.</span>`;
+          const switchBtn = document.createElement("button");
+          switchBtn.type = "button";
+          switchBtn.className = "btn-secondary";
+          switchBtn.textContent = "Switch to Python Sample";
+          switchBtn.addEventListener("click", () => selectLanguage("python", true));
+          empty.appendChild(switchBtn);
+          dom.astTree.appendChild(empty);
+          return;
+        }
+
+        if (state.parseError) {
+          dom.astMeta.textContent = "Parse error";
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent =
+            "Fix the Python syntax error above and press Ctrl+Enter to build the AST.";
+          dom.astTree.appendChild(empty);
+          return;
+        }
+
+        if (!hasAst) {
+          dom.astMeta.textContent = "0 nodes";
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = state.errorLine
+            ? "Lexical error prevented AST construction."
+            : "No AST generated yet. Enter Python code or load the sample.";
+          dom.astTree.appendChild(empty);
+          return;
+        }
+
+        const totalNodes = countAstNodes(state.ast);
+        dom.astMeta.textContent = `${totalNodes} ${totalNodes === 1 ? "node" : "nodes"} · Python`;
+        dom.astTree.appendChild(buildAstNodeElement(state.ast, "", "0", 0));
+      }
+
       function renderAllOutputs() {
         updateSourceMeta();
         renderCodeHighlight();
@@ -2593,15 +3226,33 @@ public:
         renderStatsAndFilters();
         renderTokens(false);
         renderBuffer(false);
+        renderAst();
       }
 
       /* ---------- Actions & API ---------- */
 
+      function clearSelection() {
+        state.selectedTokenRange = null;
+        state.selectedAstPath = null;
+        renderCodeHighlight();
+        renderTokens(false);
+        renderBuffer(false);
+        renderAst();
+      }
+
       function selectToken(idx, toggle = true, scrollBuffer = true, scrollTable = false, scrollEditor = true) {
-        if (toggle && state.selectedTokenIndex === idx) {
-          state.selectedTokenIndex = null;
+        const isAlreadySingle =
+          state.selectedTokenRange !== null &&
+          state.selectedTokenRange.start === idx &&
+          state.selectedTokenRange.end === idx &&
+          state.selectedAstPath === null;
+
+        state.selectedAstPath = null;
+
+        if (toggle && isAlreadySingle) {
+          state.selectedTokenRange = null;
         } else {
-          state.selectedTokenIndex = idx;
+          state.selectedTokenRange = { start: idx, end: idx, label: null };
           const tok = state.tokens[idx - 1];
           if (tok) {
             let changedVisibility = false;
@@ -2622,21 +3273,102 @@ public:
         renderCodeHighlight();
         renderTokens(scrollTable);
         renderBuffer(scrollBuffer);
-        if (scrollEditor && state.selectedTokenIndex !== null) {
-          scrollEditorToTarget(".hl-token.is-selected");
+        renderAst();
+        if (scrollEditor && state.selectedTokenRange !== null) {
+          scrollEditorToTarget(".hl-selected");
+        }
+      }
+
+      function selectAstNode(node, path, summary) {
+        if (state.selectedAstPath === path) {
+          clearSelection();
+          return;
+        }
+
+        state.selectedAstPath = path;
+        const loc = node.loc;
+        if (
+          loc &&
+          typeof loc.tokenStart === "number" &&
+          typeof loc.tokenEnd === "number" &&
+          loc.tokenEnd >= loc.tokenStart &&
+          loc.tokenEnd < state.tokens.length
+        ) {
+          const start = loc.tokenStart + 1;
+          const end = loc.tokenEnd + 1;
+          const label = summary ? `${node.type} (${summary})` : node.type;
+          state.selectedTokenRange = { start, end, label };
+
+          let changedVisibility = false;
+          for (let t = start; t <= end; t++) {
+            const tok = state.tokens[t - 1];
+            if (tok && state.hiddenCategories.has(tok.category)) {
+              state.hiddenCategories.delete(tok.category);
+              changedVisibility = true;
+            }
+          }
+          if (state.activeCategory !== "all") {
+            state.activeCategory = "all";
+            changedVisibility = true;
+          }
+          if (changedVisibility) {
+            renderCategoryVisibility();
+            renderStatsAndFilters();
+          }
+        } else {
+          state.selectedTokenRange = null;
+        }
+
+        renderCodeHighlight();
+        renderTokens(true);
+        renderBuffer(true);
+        renderAst();
+        if (state.selectedTokenRange !== null) {
+          scrollEditorToTarget(".hl-selected");
+        }
+      }
+
+      function expandAllAst() {
+        state.collapsedAstPaths.clear();
+        renderAst();
+      }
+
+      function collapseAllAst() {
+        if (!state.ast) return;
+        const paths = collectExpandableAstPaths(state.ast);
+        state.collapsedAstPaths.clear();
+        for (const p of paths) {
+          if (p !== "0") state.collapsedAstPaths.add(p);
+        }
+        renderAst();
+      }
+
+      async function copyAstJson() {
+        if (!state.ast) return;
+        const payload = JSON.stringify(state.ast, null, 2);
+
+        try {
+          await copyTextToClipboard(payload);
+          flashButtonConfirmation(dom.astCopyBtn, "Copied", "Copy AST");
+        } catch {
+          setErrorState("Unable to copy AST JSON to clipboard.");
         }
       }
 
       async function runLexer() {
         const code = dom.code.value;
         const currentRequest = ++state.requestId;
-        state.selectedTokenIndex = null;
+        state.selectedTokenRange = null;
+        state.selectedAstPath = null;
 
         if (code.length === 0) {
           state.sourceText = "";
           state.buffer = [];
           state.tokens = [];
           state.tokenRanges = [];
+          state.ast = null;
+          state.parserSupported = state.language === "python";
+          state.parseError = null;
           state.activeCategory = "all";
           setErrorState(null);
           renderAllOutputs();
@@ -2660,6 +3392,13 @@ public:
           state.buffer = Array.isArray(data.buffer) ? data.buffer : [];
           state.tokens = Array.isArray(data.tokens) ? data.tokens : [];
           state.tokenRanges = computeTokenRanges(code, state.tokens);
+          state.ast = data.ast ?? null;
+          state.parserSupported =
+            typeof data.parserSupported === "boolean"
+              ? data.parserSupported
+              : state.language === "python";
+          state.parseError = typeof data.parseError === "string" ? data.parseError : null;
+          state.collapsedAstPaths.clear();
 
           setErrorState(!res.ok || data.error ? data.error || "Failed to lex source code." : null);
 
@@ -2673,6 +3412,8 @@ public:
           renderAllOutputs();
         } catch (err) {
           if (currentRequest !== state.requestId) return;
+          state.ast = null;
+          state.parseError = null;
           setErrorState(err instanceof Error ? err.message : "Network error while running lexer.");
           renderAllOutputs();
         } finally {
@@ -2701,7 +3442,12 @@ public:
         state.buffer = [];
         state.tokens = [];
         state.tokenRanges = [];
-        state.selectedTokenIndex = null;
+        state.ast = null;
+        state.parserSupported = state.language === "python";
+        state.parseError = null;
+        state.selectedTokenRange = null;
+        state.selectedAstPath = null;
+        state.collapsedAstPaths.clear();
         state.activeCategory = "all";
         setErrorState(null);
         renderAllOutputs();
@@ -2897,6 +3643,9 @@ public:
       dom.copyTableBtn.addEventListener("click", copyTokensTable);
       dom.exportJsonBtn.addEventListener("click", downloadTokensJson);
       dom.exportCsvBtn.addEventListener("click", downloadTokensCsv);
+      dom.astExpandBtn.addEventListener("click", expandAllAst);
+      dom.astCollapseBtn.addEventListener("click", collapseAllAst);
+      dom.astCopyBtn.addEventListener("click", copyAstJson);
 
       dom.findInput.addEventListener("input", () => {
         state.findQuery = dom.findInput.value;
@@ -2927,12 +3676,7 @@ public:
       dom.findNextBtn.addEventListener("click", () => stepFindMatch(1));
       dom.findClearBtn.addEventListener("click", () => clearFind(true));
 
-      dom.clearSelectionBtn.addEventListener("click", () => {
-        state.selectedTokenIndex = null;
-        renderCodeHighlight();
-        renderTokens(false);
-        renderBuffer(false);
-      });
+      dom.clearSelectionBtn.addEventListener("click", clearSelection);
 
       dom.buffer.addEventListener("click", (e) => {
         const cell = e.target.closest(".buf-cell[data-token-idx]");
@@ -2989,11 +3733,8 @@ public:
           if (e.key !== "Escape") return;
           if (document.activeElement === dom.findInput) {
             clearFind(true);
-          } else if (state.selectedTokenIndex !== null) {
-            state.selectedTokenIndex = null;
-            renderCodeHighlight();
-            renderTokens(false);
-            renderBuffer(false);
+          } else if (state.selectedTokenRange !== null || state.selectedAstPath !== null) {
+            clearSelection();
           } else if (state.findQuery) {
             clearFind(false);
           }
